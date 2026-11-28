@@ -115,7 +115,7 @@ void main() {
       await shoot(t, '20-hr-dashboard', w);
       var i = 30;
       for (final m in Module.all.where((m) => m.path != 'dashboard')) {
-        await t.pumpWidget(wrap(Scaffold(appBar: AppBar(title: Text(m.title)), body: ModulePage(module: m, api: api, permissions: previewPermissions, onExpired: () {}))));
+        await t.pumpWidget(wrap(Scaffold(appBar: AppBar(title: Text(m.title)), body: ModulePage(key: ValueKey(m.path), module: m, api: api, permissions: previewPermissions, onExpired: () {}))));
         await shoot(t, '${i++}-hr-${m.path}', w);
       }
       await t.pumpWidget(wrap(Scaffold(appBar: AppBar(title: const Text('موقع العمل')), body: GeofencePage(api: api, locate: fakeFix))));
