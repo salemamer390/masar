@@ -3,6 +3,7 @@ import '../app.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../shared/widgets.dart';
+import 'employee.dart';
 import 'module_page.dart';
 
 class AppShell extends StatefulWidget {
@@ -115,9 +116,29 @@ class _AppShellState extends State<AppShell> {
                     onTap: () => open(Module.notifications),
                   ),
                 ),
+                if (can('attendance.edit'))
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.location_on_outlined,
+                        color: MasarColors.primary,
+                      ),
+                      title: const Text('موقع العمل للحضور بالـGPS'),
+                      trailing: const Icon(Icons.chevron_left),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (context) => Scaffold(
+                            appBar: AppBar(title: const Text('موقع العمل')),
+                            body: GeofencePage(api: widget.api),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 16),
                 const Text(
-                  'الحضور هنا إداري وبنفس قواعد الخادم. حضور الموظفين بالـGPS مرحلة لاحقة؛ لا يطلب التطبيق إذن الموقع.',
+                  'الحضور الإداري بنفس قواعد الخادم. الموظفون يسجلون حضورهم من حساباتهم بموقع الجهاز.',
                   style: TextStyle(color: MasarColors.muted),
                 ),
                 const SizedBox(height: 16),

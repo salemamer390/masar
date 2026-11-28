@@ -102,39 +102,68 @@ class _OfflinePreviewState extends State<OfflinePreview> {
   );
 }
 
+List<Map<String, dynamic>> sampleRows(String p) {
+  Map<String, dynamic> r(int id, String title, String sub, String status, Map<String, dynamic> fields) =>
+      {'id': id, 'title': title, 'subtitle': sub, 'status': status, 'fields': fields, 'edit': {'employee_id': 101}};
+  switch (p) {
+    case 'attendance':
+      return [
+        r(1, 'أحمد حسن', '28/11/2026', 'Present', {'الحضور': '08:57', 'الانصراف': '17:04', 'ساعات العمل': '8.1', 'التأخير': '0 دقيقة', 'المصدر': 'تطبيق الموبايل (GPS)'}),
+        r(2, 'مريم عادل', '28/11/2026', 'Late', {'الحضور': '09:18', 'الانصراف': 'غير مسجل', 'التأخير': '18 دقيقة', 'المصدر': 'إدخال إداري'}),
+        r(3, 'محمود سمير', '28/11/2026', 'Absent', {'الحالة': 'غياب بدون إذن'}),
+      ];
+    case 'leaves':
+      return [
+        r(1, 'أحمد حسن', 'اعتيادية', 'Approved', {'من': '02/12/2026', 'إلى': '03/12/2026', 'الأيام': '2', 'السبب': 'ظروف عائلية'}),
+        r(2, 'مريم عادل', 'مرضية', 'Pending', {'من': '29/11/2026', 'إلى': '30/11/2026', 'الأيام': '2', 'السبب': 'إجازة مرضية بتقرير'}),
+      ];
+    case 'penalties':
+      return [r(1, 'محمود سمير', 'خصم تأخير', 'Approved', {'التاريخ': '20/11/2026', 'الخصم': '150', 'السبب': 'تأخير متكرر'})];
+    case 'requests':
+      return [
+        r(1, 'سلفة على الراتب', 'أحمد حسن • سلفة', 'Pending', {'القيمة': '2000', 'تاريخ الطلب': '27/11/2026', 'التفاصيل': 'سلفة لمصاريف دراسة'}),
+        r(2, 'عمل إضافي الخميس', 'مريم عادل • إضافي', 'Approved', {'من': '17:00', 'إلى': '20:00', 'الفترة': 'نهاري'}),
+        r(3, 'مكافأة أداء', 'محمود سمير • مكافأة', 'Rejected', {'القيمة': '500', 'سبب الرفض': 'خارج الميزانية'}),
+      ];
+    default:
+      return [r(1, 'عنصر توضيحي', 'بيانات معاينة', 'Approved', {'ملاحظة': 'بيانات توضيحية فقط'})];
+  }
+}
+
 class PreviewTransport extends http.BaseClient {
   int sequence = 103;
   final List<Map<String, dynamic>> employees = [
     {
       'id': 101,
-      'title': 'أحمد حسن (توضيحي)',
+      'title': 'أحمد حسن ',
       'subtitle': '101 • محاسب • المالية',
-      'status': 'نشط',
+      'status': 'Active',
       'fields': {
         'كود الموظف': '101',
         'القسم': 'المالية',
         'الوظيفة': 'محاسب',
-        'تاريخ بداية العقد': '2025-01-01',
+        'تاريخ بداية العقد': '01/01/2025',
         'الإجمالي المتفق عليه': '20000',
       },
       'edit': {
-        'full_name': 'أحمد حسن (توضيحي)',
+        'full_name': 'أحمد حسن ',
         'employee_code': '101',
         'department_id': 1,
         'job_id': 1,
-        'contract_start_date': '2025-01-01',
+        'contract_start_date': '01/01/2025',
       },
     },
     {
       'id': 102,
-      'title': 'مريم عادل (توضيحي)',
+      'title': 'مريم عادل ',
       'subtitle': '102 • الموارد البشرية',
-      'status': 'نشط',
+      'status': 'Active',
       'fields': {'كود الموظف': '102', 'القسم': 'الموارد البشرية'},
-      'edit': {'full_name': 'مريم عادل (توضيحي)', 'employee_code': '102'},
+      'edit': {'full_name': 'مريم عادل ', 'employee_code': '102'},
     },
   ];
   final Map<String, List<Map<String, dynamic>>> added = {};
+  Map<String, dynamic>? meToday;
   Map<String, dynamic> page(List<dynamic> rows) => {
     'data': rows,
     'current_page': 1,
@@ -153,7 +182,24 @@ class PreviewTransport extends http.BaseClient {
         body = Map<String, dynamic>.from(jsonDecode(request.body) as Map);
       } catch (_) {}
     }
-    if (request.method != 'GET') {
+    if (request.method == 'POST' && p == 'me/punch') {
+      final dir = body['direction'];
+      meToday = {
+        ...?meToday,
+        'date': '2026-11-28',
+        if (dir == 'in') 'check_in': '08:57',
+        if (dir == 'out') 'check_out': '17:04',
+        'source': 'mobile',
+      };
+      data = {
+        'success': true,
+        'message': dir == 'in' ? 'تم تسجيل حضورك.' : 'تم تسجيل انصرافك.',
+        'distance_m': 38,
+        'today': meToday,
+      };
+    } else if (request.method == 'PUT' && p == 'settings/geofence') {
+      data = {'success': true, 'data': {}};
+    } else if (request.method != 'GET') {
       if (p.startsWith('payroll') ||
           p.contains('/export') ||
           request is http.MultipartRequest) {
@@ -198,36 +244,57 @@ class PreviewTransport extends http.BaseClient {
           'message': 'التجربة محلية فقط ولا تغيّر أي بيانات حقيقية',
         };
       }
+    } else if (p == 'me') {
+      data = {
+        'data': {
+          'employee': {'id': 101, 'name': 'أحمد حسن', 'code': '101', 'job': 'محاسب', 'department': 'المالية', 'shift_start': '09:00', 'shift_end': '17:00'},
+          'today': meToday,
+          'geofence': {'configured': true, 'required': true, 'lat': 30.0444, 'lng': 31.2357, 'radius_m': 150},
+          'date': '2026-11-28',
+        },
+      };
+    } else if (p == 'me/attendance') {
+      data = page([
+        {'id': 1, 'date': '2026-11-27', 'check_in': '08:55', 'check_out': '17:02', 'status': 'Present', 'late_minutes': 0, 'source': 'mobile'},
+        {'id': 2, 'date': '2026-11-26', 'check_in': '09:18', 'check_out': '17:00', 'status': 'Late', 'late_minutes': 18, 'source': 'manual'},
+      ]);
+    } else if (p == 'me/leaves') {
+      data = page([
+        {'id': 1, 'type': 'اعتيادية', 'start_date': '2026-12-02', 'end_date': '2026-12-03', 'days': 2, 'status': 'Approved'},
+      ]);
+    } else if (p == 'me/requests') {
+      data = page([
+        {'id': 1, 'title': 'سلفة على الراتب', 'type': 'سلفة', 'status': 'Pending', 'value': '2000'},
+        {'id': 2, 'title': 'عمل إضافي الخميس', 'type': 'إضافي', 'status': 'Approved'},
+      ]);
+    } else if (p == 'me/request-types') {
+      data = {
+        'request_types': [
+          {'id': 1, 'name': 'سلفة', 'source': 'advance'},
+          {'id': 2, 'name': 'إضافي', 'source': 'overtime'},
+          {'id': 4, 'name': 'طلب آخر', 'source': 'other'},
+        ],
+      };
+    } else if (p == 'me/payslips') {
+      data = page([
+        {'id': 1, 'month': '2026-10', 'status': 'Paid', 'basic_salary': '15000', 'deductions': '350', 'net_salary': '19650'},
+      ]);
+    } else if (p == 'settings/geofence') {
+      data = {'data': {'configured': true, 'required': true, 'lat': 30.0444, 'lng': 31.2357, 'radius_m': 150}};
     } else if (p == 'dashboard') {
       data = {
-        'date': '2026-11-06',
+        'date': '2026-11-28',
         'metrics': [
-          {
-            'key': 'employees',
-            'label': 'الموظفون النشطون',
-            'value': employees.length,
-            'hint': 'بيانات توضيحية',
-          },
-          {
-            'key': 'present',
-            'label': 'الحاضرون اليوم',
-            'value': 1,
-            'hint': 'مثال فقط',
-          },
-          {
-            'key': 'requests',
-            'label': 'طلبات معلقة',
-            'value': 2,
-            'hint': 'مثال توضيحي',
-          },
+          {'key': 'employees', 'label': 'الموظفون النشطون', 'value': employees.length + 38, 'hint': 'على رأس العمل'},
+          {'key': 'present', 'label': 'الحاضرون اليوم', 'value': 35, 'hint': 'من 40 مجدولين'},
+          {'key': 'late', 'label': 'متأخرون اليوم', 'value': 4, 'hint': 'بعد السماح'},
+          {'key': 'leave', 'label': 'في إجازة', 'value': 2, 'hint': 'إجازات معتمدة'},
+          {'key': 'requests', 'label': 'طلبات معلقة', 'value': 3, 'hint': 'تنتظر المراجعة'},
+          {'key': 'docs', 'label': 'مستندات تنتهي قريبًا', 'value': 5, 'hint': 'خلال 30 يومًا'},
         ],
         'attention': [
-          {
-            'key': 'requests',
-            'title': 'طلبات توضيحية للمراجعة',
-            'count': 2,
-            'description': 'هذه البيانات ليست بيانات شركتك',
-          },
+          {'key': 'requests', 'title': 'طلبات تنتظر المراجعة', 'count': 3, 'description': 'سلف وإضافي وطلبات أخرى'},
+          {'key': 'documents', 'title': 'مستندات تنتهي قريبًا', 'count': 5, 'description': 'راجع تواريخ الانتهاء'},
         ],
       };
     } else if (p == 'lookups') {
@@ -293,8 +360,8 @@ class PreviewTransport extends http.BaseClient {
         ...page([
           {
             'id': 1,
-            'title': 'أحمد حسن (توضيحي)',
-            'subtitle': '2026-11',
+            'title': 'أحمد حسن ',
+            'subtitle': 'نوفمبر 2026',
             'status': 'Draft',
             'fields': {
               'الأساسي': '15000',
@@ -316,8 +383,8 @@ class PreviewTransport extends http.BaseClient {
         ...page([
           {
             'id': 1,
-            'title': 'تقرير توضيحي',
-            'subtitle': 'بيانات معاينة فقط',
+            'title': 'ملخص الحضور الشهري',
+            'subtitle': 'نوفمبر 2026',
             'fields': {'الموظفون': employees.length},
           },
         ]),
@@ -347,7 +414,7 @@ class PreviewTransport extends http.BaseClient {
       data = page([
         {
           'id': 1,
-          'title': 'عقد عمل (توضيحي)',
+          'title': 'عقد عمل ',
           'subtitle': 'أحمد حسن',
           'status': 'مكتمل',
           'has_file': false,
@@ -358,24 +425,7 @@ class PreviewTransport extends http.BaseClient {
         },
       ]);
     } else {
-      final row = {
-        'id': 1,
-        'title': 'أحمد حسن (توضيحي)',
-        'subtitle': p == 'attendance' ? '2026-11-06' : 'مثال توضيحي',
-        'status': p == 'leaves' ? 'Approved' : 'معاينة',
-        'fields': p == 'attendance'
-            ? {'الحضور': '09:18', 'الانصراف': 'غير مسجل', 'المصدر': 'مثال محلي'}
-            : {
-                'النوع': p == 'requests' ? 'سلفة توضيحية' : 'مثال',
-                'السبب': 'بيانات توضيحية فقط',
-              },
-        'edit': {
-          'employee_id': 101,
-          'attendance_date': '2026-11-06',
-          'check_in': '09:18',
-        },
-      };
-      data = page([row, ...?added[p]]);
+      data = page([...?added[p], ...sampleRows(p)]);
     }
     final bytes = utf8.encode(jsonEncode(data));
     return http.StreamedResponse(

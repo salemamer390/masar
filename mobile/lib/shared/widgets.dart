@@ -146,6 +146,10 @@ class StatusChip extends StatelessWidget {
           'Late': 'متأخر',
           'Absent': 'غائب',
           'Pending': 'قيد المراجعة',
+          'Manager Approved': 'اعتماد المدير',
+          'Paid': 'تم الصرف',
+          'Cancelled': 'ملغي',
+          'Inactive': 'غير نشط',
         }[label] ??
         label;
     final color = display == 'معتمد' || display == 'حاضر' || display == 'نشط'

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/api.dart';
 import 'core/theme.dart';
+import 'features/employee.dart';
 import 'features/shell.dart';
 
 class MasarApp extends StatefulWidget {
@@ -111,12 +112,19 @@ class _MasarAppState extends State<MasarApp> {
     supportedLocales: const [Locale('ar')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     home: session != null
-        ? AppShell(
-            api: api!,
-            session: session!,
-            onLogout: _logout,
-            onExpired: _expired,
-          )
+        ? (isEmployeeSession(session!)
+              ? EmployeeShell(
+                  api: api!,
+                  session: session!,
+                  onLogout: _logout,
+                  onExpired: _expired,
+                )
+              : AppShell(
+                  api: api!,
+                  session: session!,
+                  onLogout: _logout,
+                  onExpired: _expired,
+                ))
         : Scaffold(
             body: SafeArea(
               child: Center(
@@ -236,7 +244,7 @@ class _MasarAppState extends State<MasarApp> {
                           ),
                           const SizedBox(height: 14),
                           const Text(
-                            'لا توجد بيانات تجريبية أو دخول بدون تحقق. الموقع الجغرافي غير مستخدم في هذا الإصدار.',
+                            'لا توجد بيانات تجريبية أو دخول بدون تحقق. الموقع يُطلب فقط عند تسجيل الحضور أو الانصراف.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: MasarColors.muted,
@@ -252,6 +260,14 @@ class _MasarAppState extends State<MasarApp> {
             ),
           ),
   );
+}
+
+/// Employee self-service shell: the account is linked to an employee file and has no HR management view.
+bool isEmployeeSession(Map<String, dynamic> session) {
+  final user = Map<String, dynamic>.from(session['user'] as Map);
+  final perms = List<String>.from(session['permissions'] as List);
+  return user['employee_id'] != null &&
+      (user['role'] == 'employee' || !perms.contains('employees.view'));
 }
 
 String formatError(Object e) {

@@ -23,6 +23,7 @@ class RecordForm extends StatefulWidget {
   final String? endpoint, lookupModule, formKind;
   final ApiClient api;
   final Map<String, dynamic>? row;
+  final bool self;
   const RecordForm({
     super.key,
     required this.module,
@@ -32,6 +33,7 @@ class RecordForm extends StatefulWidget {
     this.endpoint,
     this.lookupModule,
     this.formKind,
+    this.self = false,
   });
   @override
   State<RecordForm> createState() => _RecordFormState();
@@ -173,7 +175,8 @@ class _RecordFormState extends State<RecordForm> {
       const FieldSpec('other_deductions', 'استقطاعات أخرى', type: 'number'),
     ],
     'requests' => [
-      const FieldSpec('employee_id', 'الموظف', type: 'person', required: true),
+      if (!widget.self)
+        const FieldSpec('employee_id', 'الموظف', type: 'person', required: true),
       const FieldSpec(
         'request_type_id',
         'نوع الطلب',
@@ -337,6 +340,8 @@ class _RecordFormState extends State<RecordForm> {
     try {
       final data = widget.module == 'payroll'
           ? <String, dynamic>{}
+          : widget.self
+          ? await widget.api.request('GET', 'me/request-types')
           : await widget.api.request(
               'GET',
               'lookups',
@@ -458,6 +463,8 @@ class _RecordFormState extends State<RecordForm> {
         content: Text(
           widget.module == 'leaves'
               ? 'الإجازة الإدارية تسري فورًا وفق قواعد الرصيد والفترة. هل تريد حفظها؟'
+              : widget.self
+              ? 'سيُرسل الطلب إلى الموارد البشرية للمراجعة. هل تريد المتابعة؟'
               : 'سيتم حفظ التغيير في Odir وفق صلاحياتك. هل تريد المتابعة؟',
         ),
         actions: [
@@ -467,7 +474,7 @@ class _RecordFormState extends State<RecordForm> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('حفظ'),
+            child: Text(widget.self ? 'إرسال' : 'حفظ'),
           ),
         ],
       ),

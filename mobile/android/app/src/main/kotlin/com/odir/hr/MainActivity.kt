@@ -1,4 +1,4 @@
-package com.example.masar_mobile
+package com.odir.hr
 
 import io.flutter.embedding.android.FlutterActivity
 
