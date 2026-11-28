@@ -22,7 +22,7 @@ class SessionController extends Controller
         }
         return response()->json([
             'csrf_token' => csrf_token(),
-            'user' => $user ? ['id' => $user->id, 'name' => $user->name, 'company_id' => $user->company_id, 'role' => $user->role?->name] : null,
+            'user' => $user ? ['id' => $user->id, 'name' => $user->name, 'company_id' => $user->company_id, 'role' => $user->role?->name, 'employee_id' => $user->employee_id] : null,
             'permissions' => $user ? Permission::pluck('name')->filter(fn ($p) => $user->hasPermission($p))->values() : [],
         ]);
     }

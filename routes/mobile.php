@@ -11,6 +11,20 @@ Route::prefix('mobile/v1')->name('mobile.')->middleware(\App\Http\Middleware\Mob
     Route::post('/logout', [SessionController::class,'logout'])->name('logout');
     Route::middleware(['auth', \App\Http\Middleware\MobileActiveUser::class, 'subscription'])->group(function () {
         Route::get('/summary',[ReadController::class,'summary'])->middleware('permission:employees.view');
+        $me = \App\Http\Controllers\Mobile\MeController::class;
+        Route::prefix('me')->group(function () use ($me) {
+            Route::get('/', [$me,'show']);
+            Route::get('/attendance', [$me,'attendance']);
+            Route::get('/leaves', [$me,'leaves']);
+            Route::get('/requests', [$me,'requests']);
+            Route::get('/request-types', [$me,'requestTypes']);
+            Route::get('/payslips', [$me,'payslips']);
+            Route::get('/payslips/{record}/pdf', [$me,'payslipPdf'])->whereNumber('record');
+            Route::post('/punch', [$me,'punch'])->middleware('throttle:20,1');
+            Route::post('/requests', [$me,'storeRequest'])->middleware('permission:requests.create');
+        });
+        Route::get('/settings/geofence', [$me,'geofence']);
+        Route::put('/settings/geofence', [$me,'updateGeofence']);
         Route::get('/lookups', [ReadController::class,'lookups']);
         Route::get('/people', [ReadController::class,'people']);
         foreach (['dashboard','employees','attendance','leaves','documents','penalties','requests','payroll','reports'] as $module) {

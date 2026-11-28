@@ -59,6 +59,8 @@ class Attendance extends Model
         'early_leave_minutes',
         'worked_hours',
         'notes',
+        'punch_in_lat', 'punch_in_lng', 'punch_in_accuracy_m', 'punch_in_distance_m',
+        'punch_out_lat', 'punch_out_lng', 'punch_out_accuracy_m', 'punch_out_distance_m',
     ];
 
     protected $casts = [
