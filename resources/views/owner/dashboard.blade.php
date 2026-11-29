@@ -23,6 +23,7 @@
   <button class="owner-tab" data-tab="database-updates"><i class="bi bi-database-gear"></i> {{ __('تحديثات قاعدة البيانات') }} @if(count($databaseUpdateStatus['pending'] ?? []))<b>{{count($databaseUpdateStatus['pending'])}}</b>@endif</button>
   <button class="owner-tab" data-tab="payroll-rules"><i class="bi bi-shield-check"></i> {{ __('إعدادات الرواتب') }}</button>
   <button class="owner-tab" data-tab="notifications"><i class="bi bi-megaphone"></i> {{ __('الإشعارات') }}</button>
+  <button class="owner-tab" data-tab="support"><i class="bi bi-headset"></i> {{ __('الدعم') }} @if(($supportMessages ?? collect())->whereNull('read_at')->count())<b>{{ $supportMessages->whereNull('read_at')->count() }}</b>@endif</button>
   <button class="owner-tab" data-tab="audit"><i class="bi bi-clock-history"></i> {{ __('سجل العمليات') }}</button>
   <a class="owner-tab" href="{{ route('owner.tour.index') }}"><i class="bi bi-signpost-2"></i> {{ __('الجولة التعريفية') }}</a>
  </div>
@@ -200,6 +201,17 @@
   <aside class="owner-card help-card"><header><h2><i class="bi bi-lightbulb"></i> {{ __('إرشادات') }}</h2></header><ul><li>{{ __('اكتب رسالة واضحة ومباشرة.') }}</li><li>{{ __('راجع الشركة المستهدفة قبل الإرسال.') }}</li><li>{{ __('سيتم حفظ العملية في سجل العمليات.') }}</li></ul></aside></div>
  </section>
 
+
+ <section class="owner-panel" data-panel="support" hidden>
+  <div class="section-toolbar"><div><h2>{{ __('رسائل الدعم') }}</h2><p>{{ __('رسائل أرسلها مستخدمو الشركات من زر الدعم.') }}</p></div></div>
+  <article class="owner-card table-card"><div class="table-scroll"><table><thead><tr><th>{{ __('الحالة') }}</th><th>{{ __('الشركة') }}</th><th>{{ __('الاسم') }}</th><th>{{ __('الرسالة') }}</th><th>{{ __('التاريخ') }}</th><th></th></tr></thead><tbody>
+@forelse(($supportMessages ?? collect()) as $sm)
+<tr @if(!$sm->read_at) style="background:#f4f8ff;font-weight:700" @endif><td><span class="owner-status {{ $sm->read_at ? 'approved' : 'pending' }}">{{ $sm->read_at ? __('مقروءة') : __('غير مقروءة') }}</span></td><td>{{ $sm->company?->name ?? '—' }}</td><td>{{ $sm->name }}</td><td style="white-space:pre-wrap;min-width:240px;max-width:520px">{{ $sm->message }}</td><td>{{ $sm->created_at?->format('d/m/Y H:i') }}</td><td style="white-space:nowrap"><form method="POST" action="{{ route('owner.support.read', $sm) }}" style="display:inline">@csrf @method('PUT')<button class="btn btn-light btn-sm" style="font-size:12px">{{ $sm->read_at ? __('تعيين كغير مقروءة') : __('تعيين كمقروءة') }}</button></form> <form method="POST" action="{{ route('owner.support.destroy', $sm) }}" style="display:inline" onsubmit="return confirm(@json(__('حذف هذه الرسالة؟')))">@csrf @method('DELETE')<button class="btn btn-light btn-sm text-danger" aria-label="{{ __('حذف') }}"><i class="bi bi-trash"></i></button></form></td></tr>
+@empty
+<tr><td colspan="6" class="muted center">{{ __('لا توجد رسائل دعم بعد.') }}</td></tr>
+@endforelse
+  </tbody></table></div></article>
+ </section>
  <section class="owner-panel" data-panel="audit" hidden>
   <div class="section-toolbar"><div><h2>{{ __('سجل العمليات التشغيلية') }}</h2><p>{{ __('آخر عمليات الاشتراكات وتحديثات قاعدة البيانات.') }}</p></div><input id="auditSearch" class="search-input" placeholder="{{ __('البحث في السجل...') }}"></div>
   <article class="owner-card table-card"><div class="table-scroll"><table id="auditTable"><thead><tr><th>{{ __('العملية') }}</th><th>{{ __('المستخدم') }}</th><th>{{ __('التفاصيل') }}</th><th>{{ __('التاريخ') }}</th></tr></thead><tbody>@forelse($subscriptionActivity as $activity)<tr><td>{{$activity->action}}</td><td>{{$activity->user?->name??__('النظام')}}</td><td>{{$activity->description}}</td><td>{{$activity->created_at?->format('d/m/Y H:i')}}</td></tr>@empty<tr><td colspan="4" class="muted center">{{ __('لا توجد عمليات مسجلة.') }}</td></tr>@endforelse</tbody></table></div></article>

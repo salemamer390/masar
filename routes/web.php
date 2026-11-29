@@ -109,7 +109,9 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
         Route::put('/companies/{company}/subscription', [SubscriptionPlanController::class, 'updateCompanySubscription'])->name('companies.subscription.update');
         Route::put('/companies/{company}/status', [SubscriptionPlanController::class, 'updateCompanyStatus'])->name('companies.status.update');
         Route::put('/renewals/{renewal}', [SubscriptionRenewalController::class, 'update'])->name('renewals.update');
-        Route::post('/announcements', [SubscriptionPlanController::class, 'sendAnnouncement'])->name('announcements.send');
+        Route::put('/support-messages/{supportMessage}/read', [\App\Http\Controllers\OwnerSupportController::class, 'toggleRead'])->name('support.read');
+    Route::delete('/support-messages/{supportMessage}', [\App\Http\Controllers\OwnerSupportController::class, 'destroy'])->name('support.destroy');
+    Route::post('/announcements', [SubscriptionPlanController::class, 'sendAnnouncement'])->name('announcements.send');
     });
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
     Route::post('/notifications/{notification}/confirm', [NotificationController::class, 'confirm'])->name('notifications.confirm');
@@ -633,6 +635,9 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
     });
 });
 
+
+// Support button message (any signed-in user).
+Route::post('/support/messages', [\App\Http\Controllers\SupportMessageController::class, 'store'])->middleware(['auth', 'throttle:5,1'])->name('support.messages.store');
 
 // Private owner dashboard: not listed in the sidebar. It authenticates
 // through the dedicated `owner` guard (its own login below); the `owner`
