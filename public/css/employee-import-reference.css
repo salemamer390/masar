@@ -266,3 +266,9 @@ body.preview-dark #employeesImportModal :is(.import-modal,.modal-header,.modal-f
 #employeesImportModal .modal-header .btn-close:hover{background-color:#bb2d3b;opacity:1}
 #employeesImportModal .modal-header .btn-close:focus-visible{box-shadow:0 0 0 .25rem #dc354560}
 @media(max-width:600px){#employeesImportModal .modal-header{padding-left:64px}#employeesImportModal .modal-header .btn-close{left:12px;width:36px;height:36px}}
+
+/* Stepper stays fixed under the header while the body scrolls (header + stepper act as one block). */
+#employeesImportModal .modal-body>.stepper{position:sticky;top:-24px;z-index:4;background:#fff;margin:-24px -28px 18px;padding:22px 40px 12px;border-bottom:1px solid var(--line)}
+#employeesImportModal .modal-body>.stepper:before{top:39px;right:calc(12% + 20px);left:calc(12% + 20px)}
+@media(max-width:600px){#employeesImportModal .modal-body>.stepper{top:-16px;margin:-16px -16px 16px;padding:16px 16px 10px}#employeesImportModal .modal-body>.stepper:before{top:30px}}
+body.preview-dark #employeesImportModal .modal-body>.stepper{background:var(--dm-surface,#182337)}
