@@ -1,7 +1,7 @@
 @auth
 @php
   $supportUser = auth()->user();
-  $supportWa = preg_replace('/\D+/', '', (string) config('app.support_whatsapp'));
+  $supportWa = preg_replace('/\D+/', '', (string) config('app.support_whatsapp', '201001028549'));
   $supportWaText = __('مرحبًا، أحتاج مساعدة في :brand', ['brand' => config('app.brand', 'ODIR HR')]);
 @endphp
 <link rel="stylesheet" href="{{ asset('support-widget.css') }}?v={{ @filemtime(public_path('support-widget.css')) }}">
