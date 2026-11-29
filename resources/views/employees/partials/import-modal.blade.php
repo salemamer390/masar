@@ -5,13 +5,13 @@
 <div class="modal-heading"><span class="heading-icon"><i class="bi bi-cloud-arrow-up"></i></span><div><h2 class="modal-title" id="employeesImportTitle">استيراد الموظفين</h2><p>استيراد بيانات الموظفين من ملف Excel أو CSV</p></div></div>
 <button aria-label="إغلاق" class="btn-close ms-0 me-auto" data-bs-dismiss="modal" data-import-close="" type="button"></button>
 </div>
-<div class="modal-body"><div class="inline-alert" data-import-alert="" hidden="" role="alert"></div><div aria-live="polite" data-import-progress="" hidden="" role="status"><div class="small mb-1" data-import-progress-label="">جارٍ رفع الملف...</div><progress class="w-100" data-import-progress-bar="" max="100"></progress></div>
+<div class="modal-body"><div class="import-sticky"><div class="inline-alert" data-import-alert="" hidden="" role="alert"></div><div aria-live="polite" data-import-progress="" hidden="" role="status"><div class="small mb-1" data-import-progress-label="">جارٍ رفع الملف...</div><progress class="w-100" data-import-progress-bar="" max="100"></progress></div>
 <div class="stepper" data-import-steps="" id="stepper">
 <div class="step active" data-step-id="upload"><span>1</span><b>رفع الملف</b></div>
 <div class="step" data-step-id="sheets"><span>2</span><b>الأوراق وأنواعها</b></div>
 <div class="step" data-step-id="preview"><span>3</span><b>المراجعة</b></div>
 <div class="step" data-step-id="result"><span>4</span><b>النتيجة</b></div>
-</div>
+</div></div>
 <section class="wizard-panel" data-import-step="upload">
 <div class="section-title"><div><h3>المرحلة الأولى: رفع الملف</h3><p>ارفع ملف الموظفين، ثم اختر طريقة التعامل مع الموظفين الموجودين بالفعل.</p></div><span class="section-icon"><i class="bi bi-file-earmark-spreadsheet"></i></span></div>
 <a class="btn btn-outline-success btn-sm mb-3" href="{{ route('employees.import.template') }}"><i class="bi bi-download ms-1"></i>تحميل نموذج Excel الجاهز</a><label class="drop-zone" for="employeesImportFile" id="dropZone" tabindex="0" role="button" aria-label="اختيار ملف الموظفين">
