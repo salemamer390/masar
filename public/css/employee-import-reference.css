@@ -259,3 +259,10 @@ body.preview-dark #employeesImportModal :is(.import-modal,.modal-header,.modal-f
 #employeesImportModal .reject-row.warn-row{background:#fffbeb;border-color:#fde68a}
 #employeesImportModal .reject-row.warn-row .reject-reason{color:#92400e}
 #employeesImportModal .reject-row.warn-row .reject-line{background:#fef3c7;color:#92400e}
+
+/* Close button: red box at the far left of the sticky header. */
+#employeesImportModal .modal-header{position:relative;padding-left:76px}
+#employeesImportModal .modal-header .btn-close{position:absolute;left:20px;top:50%;transform:translateY(-50%);margin:0!important;width:40px;height:40px;padding:0;border-radius:10px;background:#dc3545 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3E%3Cpath d='M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z'/%3E%3C/svg%3E") center/16px no-repeat;filter:none!important;opacity:1;box-shadow:0 2px 8px #dc354540}
+#employeesImportModal .modal-header .btn-close:hover{background-color:#bb2d3b;opacity:1}
+#employeesImportModal .modal-header .btn-close:focus-visible{box-shadow:0 0 0 .25rem #dc354560}
+@media(max-width:600px){#employeesImportModal .modal-header{padding-left:64px}#employeesImportModal .modal-header .btn-close{left:12px;width:36px;height:36px}}
