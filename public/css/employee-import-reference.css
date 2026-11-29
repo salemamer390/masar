@@ -268,10 +268,11 @@ body.preview-dark #employeesImportModal :is(.import-modal,.modal-header,.modal-f
 @media(max-width:600px){#employeesImportModal .modal-header{padding-left:64px}#employeesImportModal .modal-header .btn-close{left:12px;width:36px;height:36px}}
 
 /* Alert, upload progress bar and stepper stay fixed under the header as one block. */
-#employeesImportModal .import-sticky{position:sticky;top:-24px;z-index:4;background:#fff;margin:-24px -28px 18px;padding:22px 40px 0;border-bottom:1px solid var(--line)}
-#employeesImportModal .import-sticky>.stepper{margin:0 0 0;padding-bottom:12px}
+#employeesImportModal .import-sticky{position:sticky;top:-24px;z-index:4;background:#fff;margin:-24px -28px 16px;padding:14px 40px 0;border-bottom:1px solid var(--line)}
+#employeesImportModal .import-sticky>.stepper{margin:0;padding-bottom:8px}
 #employeesImportModal .import-sticky>.stepper:before{top:17px;right:calc(12% + 0px);left:calc(12% + 0px)}
 #employeesImportModal .import-sticky>[data-import-progress]:not([hidden]){margin:0 0 10px}
-#employeesImportModal .import-sticky>.inline-alert{margin:0 0 10px}
+#employeesImportModal .import-sticky>.stepper{padding-bottom:8px}
+#employeesImportModal .modal-body>.inline-alert{margin:0 0 16px}
 @media(max-width:600px){#employeesImportModal .import-sticky{top:-16px;margin:-16px -16px 16px;padding:16px 16px 0}#employeesImportModal .import-sticky>.stepper:before{top:14px}}
 body.preview-dark #employeesImportModal .import-sticky{background:var(--dm-surface,#182337)}
