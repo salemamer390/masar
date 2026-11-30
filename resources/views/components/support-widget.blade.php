@@ -29,7 +29,7 @@
       </button>
     </div>
 
-    <form class="support-form" id="supportForm" novalidate hidden>
+    <form class="support-form" id="supportForm" novalidate hidden data-allow-duplicate-submit="true">
       <label>{{ __('الاسم') }}
         <input type="text" name="name" maxlength="150" required value="{{ $supportUser->name }}">
       </label>
@@ -65,7 +65,9 @@
     help: @json(__('كيف نساعدك؟')), pick: @json(__('اختر طريقة التواصل المناسبة لك')),
     write: @json(__('أرسل رسالة')), writeSub: @json(__('سنرد عليك في أقرب وقت')),
     thanks: @json(__('شكرًا لك')), fail: @json(__('تعذر الإرسال، حاول مرة أخرى.')), need: @json(__('اكتب اسمك ورسالتك أولًا.')),
+    sending: @json(__('جارٍ الإرسال...')),
   };
+  const sendHtml = send.innerHTML;
   function show(view) {
     choices.hidden = view !== 'choices'; form.hidden = view !== 'form'; done.hidden = view !== 'done';
     back.hidden = view !== 'form';
@@ -88,6 +90,7 @@
     e.preventDefault(); err.hidden = true;
     if (!form.name.value.trim() || form.message.value.trim().length < 3) { err.textContent = T.need; err.hidden = false; return; }
     send.disabled = true;
+    send.innerHTML = '<span class="spinner-border spinner-border-sm ms-1" aria-hidden="true"></span> ' + T.sending;
     try {
       const res = await fetch(root.dataset.url, {
         method: 'POST',
@@ -101,7 +104,15 @@
       form.message.value = ''; show('done');
       setTimeout(() => setOpen(false), 3500);
     } catch (ex) { err.textContent = ex.message || T.fail; err.hidden = false; }
-    finally { send.disabled = false; }
+    finally {
+      // Always restore the button: the page never navigates on this form, so a
+      // stuck spinner would leave the user unable to retry (e.g. when the
+      // support table is not migrated yet and the request returns 503).
+      send.disabled = false;
+      send.innerHTML = sendHtml;
+      delete send.dataset.originalText;
+      delete send.dataset.masarOriginalText;
+    }
   });
 })();
 </script>
