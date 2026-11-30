@@ -28,6 +28,7 @@
   
   <!-- Application CSS: ordered sources in resources/styles; build with php scripts/build-styles.php. -->
   <link href="{{ asset('app.css') }}?v={{ @filemtime(public_path('app.css')) }}" rel="stylesheet">
+  <link href="{{ asset('css/pages/invite-popover.css') }}?v={{ @filemtime(public_path('css/pages/invite-popover.css')) }}" rel="stylesheet">
   
   @stack('styles')
   <link href="{{ asset('dark-mode.css') }}?v={{ @filemtime(public_path('dark-mode.css')) }}" rel="stylesheet">

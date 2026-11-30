@@ -36,11 +36,22 @@ class MarketingSiteController extends Controller
         return $this->page('terms');
     }
 
-    public function signup()
+    public function signup(Request $request, \App\Services\InviteService $invites)
     {
         if (Auth::check()) return redirect()->route('dashboard');
 
-        return $this->page('signup');
+        $inviteOnly = $invites->inviteOnly();
+        $code = $invites->normalizeCode($request->query('invite'));
+        $inviteValid = false;
+        $inviteError = null;
+
+        if ($code !== '') {
+            $check = $invites->check($code);
+            $inviteValid = $check['ok'];
+            $inviteError = $check['error'];
+        }
+
+        return $this->page('signup', compact('inviteOnly', 'code', 'inviteValid', 'inviteError'));
     }
 
     public function login()

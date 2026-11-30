@@ -15,6 +15,7 @@ use App\Models\Permission;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Models\CompanySubscription;
+use App\Services\InviteService;
 
 class AuthController extends Controller
 {
@@ -75,8 +76,10 @@ class AuthController extends Controller
         ])->onlyInput('email');
     }
 
-    public function registerCompany(Request $request)
+    public function registerCompany(Request $request, InviteService $invites)
     {
+        $inviteOnly = $invites->inviteOnly();
+
         $data = $request->validate([
             'company_name' => ['required', 'string', 'max:190'],
             'owner_name' => ['required', 'string', 'max:150'],
@@ -85,7 +88,21 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'phone' => ['nullable', 'string', 'max:50'],
             'terms_accepted' => ['accepted'],
+            'invite_code' => [$inviteOnly ? 'required' : 'nullable', 'string', 'max:40'],
+        ], [
+            'invite_code.required' => __('أدخل كود الدعوة للمتابعة.'),
         ]);
+
+        // Invite-only mode: a valid code is required before any company is
+        // created. Existing accounts are untouched; this only gates signup.
+        $invite = null;
+        if ($inviteOnly) {
+            $check = $invites->check($data['invite_code'] ?? null, $data['email']);
+            if (! $check['ok']) {
+                return back()->withErrors(['invite_code' => $check['error']])->withInput();
+            }
+            $invite = $check['invite'];
+        }
 
         // Until public plans are launched, every new company starts with the
         // standard 1,000-employee plan. The value is never taken from the UI.
@@ -101,7 +118,7 @@ class AuthController extends Controller
             return back()->withErrors(['registration' => __('لا توجد باقة نشطة تناسب عدد الموظفين المختار حاليًا.')])->withInput();
         }
 
-        $user = DB::transaction(function () use ($data, $plan): User {
+        $user = DB::transaction(function () use ($data, $plan, $invites, $invite): User {
             $baseSlug = Str::slug($data['company_name']) ?: 'company';
             $slug = $baseSlug;
             $suffix = 1;
@@ -115,6 +132,9 @@ class AuthController extends Controller
                 'email' => $data['email'],
                 'phone' => $data['phone'] ?? null,
                 'status' => 'active',
+                // Every new account can invite people; the owner controls the default.
+                'invite_quota' => $invites->defaultQuota(),
+                'invited_by_invite_id' => $invite?->id,
             ]);
 
             CompanySubscription::create([
@@ -132,7 +152,7 @@ class AuthController extends Controller
             );
             $role->permissions()->sync(Permission::query()->pluck('id')->all());
 
-            return User::create([
+            $user = User::create([
                 'name' => $data['owner_name'],
                 'email' => $data['email'],
                 'password' => Hash::make($data['password']),
@@ -140,6 +160,15 @@ class AuthController extends Controller
                 'company_id' => $company->id,
                 'is_active' => true,
             ]);
+
+            if ($invite) {
+                $invites->consume($invite);
+            }
+
+            // The new company gets its own single personal invite code.
+            $invites->companyInvite($company, $user);
+
+            return $user;
         });
 
         Auth::login($user);

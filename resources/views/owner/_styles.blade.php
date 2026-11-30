@@ -131,4 +131,21 @@ a.owner-tab{text-decoration:none;text-align:center;display:flex;align-items:cent
 .company-details{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;margin:0}
 .company-details dt{font-size:12px;color:#778;font-weight:400}.company-details dd{margin:0;overflow-wrap:anywhere;word-break:break-word}
 @media(max-width:640px){.company-details{grid-template-columns:1fr}}
+.invite-mode-state{display:flex;align-items:flex-start;gap:12px;border-radius:12px;padding:16px;border:1px solid #e3eaf5;background:#f7faff;margin:16px 16px 0}
+.invite-mode-state i{font-size:22px}
+.invite-mode-state strong{display:block;font-size:14px;color:#0f2744}
+.invite-mode-state small{display:block;font-size:12px;color:#6e7d98;line-height:1.7;margin-top:2px}
+.invite-mode-state.is-on{background:#eefaf4;border-color:#b9ead6}
+.invite-mode-state.is-on i{color:#0aa879}
+.invite-mode-state.is-off{background:#fff7e8;border-color:#f6dfae}
+.invite-mode-state.is-off i{color:#c98a06}
+.invite-owner-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;align-items:end}
+.invite-owner-form label{font-size:12px;font-weight:700;color:#0f2744}
+.invite-owner-form label small{font-weight:400}
+.invite-owner-form input{width:100%;margin-top:6px;border:1px solid #cfdaea;border-radius:10px;padding:10px 12px;font-size:13px;background:#fff;color:#0f2744;min-height:42px}
+.invite-owner-form input::placeholder{color:#9aa8bd}
+.invite-owner-actions{grid-column:1/-1;display:flex;justify-content:flex-start;padding-top:4px}
+.invite-owner-actions .btn{width:auto;min-width:200px;padding:11px 26px;border-radius:10px}
+@media(max-width:900px){.invite-owner-form{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.invite-owner-form{grid-template-columns:1fr}}
 </style>
