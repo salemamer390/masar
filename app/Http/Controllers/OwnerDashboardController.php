@@ -72,7 +72,12 @@ class OwnerDashboardController extends Controller
         $globalPayrollValues = $globalRules->values();
         $globalTaxCategories = $globalRules->taxCategories();
 
+        $supportMessages = \Illuminate\Support\Facades\Schema::hasTable('support_messages')
+            ? \App\Models\SupportMessage::with('company')->orderByRaw('read_at IS NOT NULL')->latest()->limit(200)->get()
+            : collect();
+
         return view('owner.dashboard', compact(
+            'supportMessages',
             'globalPayrollValues', 'globalTaxCategories',
             'plans', 'companies', 'renewalRequests', 'latestSubscriptions',
             'activeCompanies', 'activeSubscriptions', 'expiringSubscriptions',

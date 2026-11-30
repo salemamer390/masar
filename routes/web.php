@@ -634,6 +634,9 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
 });
 
 
+// Support button message (any signed-in user).
+Route::post('/support/messages', [\App\Http\Controllers\SupportMessageController::class, 'store'])->middleware(['auth', 'throttle:5,1'])->name('support.messages.store');
+
 // Private owner dashboard: not listed in the sidebar. It authenticates
 // through the dedicated `owner` guard (its own login below); the `owner`
 // middleware answers 404 to anyone logged into the regular app who is not
@@ -659,6 +662,8 @@ Route::middleware(['no_auth_cache', 'owner'])->prefix('owner')->name('owner.')->
     Route::post('/erasure/retry-files', [\App\Http\Controllers\OwnerDashboardController::class, 'retryErasureFiles'])->middleware('throttle:6,1')->name('erasure.retry');
     Route::put('/companies/{company}/manager-password', [\App\Http\Controllers\OwnerDashboardController::class, 'resetManagerPassword'])->middleware('throttle:6,1')->name('companies.manager-password');
     Route::put('/renewals/{renewal}', [\App\Http\Controllers\OwnerDashboardController::class, 'updateRenewal'])->name('renewals.update');
+    Route::put('/support-messages/{supportMessage}/read', [\App\Http\Controllers\OwnerSupportController::class, 'toggleRead'])->name('support.read');
+    Route::delete('/support-messages/{supportMessage}', [\App\Http\Controllers\OwnerSupportController::class, 'destroy'])->name('support.destroy');
     Route::post('/announcements', [\App\Http\Controllers\OwnerDashboardController::class, 'sendAnnouncement'])->name('announcements.send');
 
     // Guided-tour management: draft edits, preview and publish (see the

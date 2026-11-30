@@ -1,0 +1,48 @@
+/* Floating support button. Sits on the side opposite the sidebar
+   (left in Arabic/RTL), above page content, below the guided tour. */
+.support-widget{position:fixed;inset-block-end:20px;inset-inline-end:20px;z-index:1040;font-family:Cairo,Tahoma,sans-serif}
+html[dir="rtl"] .support-widget{inset-inline-end:auto;left:20px}
+html[dir="ltr"] .support-widget{inset-inline-end:auto;right:20px}
+.support-fab{width:56px;height:56px;border-radius:50%;border:0;background:linear-gradient(135deg,#1268f3,#0b4fc4);color:#fff;font-size:24px;display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 26px rgba(18,104,243,.38);transition:transform .15s,box-shadow .15s}
+.support-fab:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(18,104,243,.45)}
+.support-fab:focus-visible,.support-choice:focus-visible,.support-send:focus-visible{outline:3px solid #9cc2ff;outline-offset:2px}
+.support-widget.open .support-fab{background:#0f1e33;box-shadow:0 10px 26px rgba(15,30,51,.3)}
+.support-panel{position:absolute;inset-block-end:70px;width:min(320px,calc(100vw - 32px));background:#fff;border:1px solid #e3eaf4;border-radius:16px;box-shadow:0 18px 48px rgba(15,30,51,.22);overflow:hidden}
+html[dir="rtl"] .support-panel{left:0}
+html[dir="ltr"] .support-panel{right:0}
+.support-panel[hidden],.support-choices[hidden],.support-form[hidden],.support-done[hidden],.support-back[hidden],.support-error[hidden],.support-panel-head small[hidden]{display:none}
+.support-panel-head{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#0f1e33;color:#fff}
+.support-panel-head>div{flex:1;min-width:0}
+.support-panel-head strong{display:block;font-size:15px;font-weight:800}
+.support-panel-head small{display:block;font-size:12px;color:#aebbd0;margin-top:2px}
+.support-x,.support-back{background:rgba(255,255,255,.12);border:0;color:#fff;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;cursor:pointer;font-size:13px;flex:none}
+.support-x:hover,.support-back:hover{background:rgba(255,255,255,.22)}
+.support-choices{display:flex;gap:12px;padding:18px 16px}
+.support-choice{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;border-radius:14px;border:1px solid #e3eaf4;background:#f8fafd;color:#1c2b45;font:700 13px Cairo,Tahoma,sans-serif;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.support-choice:hover{transform:translateY(-2px);color:#1c2b45}
+.support-choice-icon{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:24px;color:#fff}
+.support-choice.wa .support-choice-icon{background:#25d366}
+.support-choice.wa:hover{background:#eafaf1;border-color:#bfeccf}
+.support-choice.msg .support-choice-icon{background:#1268f3}
+.support-choice.msg:hover{background:#eaf2ff;border-color:#c9defd}
+.support-form{display:flex;flex-direction:column;gap:12px;padding:16px}
+.support-form label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#4a5b78}
+.support-form input,.support-form textarea{border:1px solid #d5deec;border-radius:10px;padding:9px 11px;font:500 14px Cairo,Tahoma,sans-serif;color:#1c2b45;background:#fff;resize:vertical;width:100%}
+.support-form input:focus,.support-form textarea:focus{outline:0;border-color:#1268f3;box-shadow:0 0 0 3px #dce9ff}
+.support-company{font-size:12px;color:#60708c;background:#f1f5fb;border-radius:8px;padding:7px 10px;display:flex;gap:6px;align-items:center}
+.support-error{font-size:12px;color:#b3261e;background:#fdeceb;border-radius:8px;padding:7px 10px}
+.support-send{border:0;border-radius:10px;background:#1268f3;color:#fff;padding:10px;font:700 14px Cairo,Tahoma,sans-serif;display:flex;gap:8px;align-items:center;justify-content:center;cursor:pointer}
+.support-send:disabled{opacity:.6;cursor:wait}
+.support-send:hover:not(:disabled){background:#0b4fc4}
+.support-done{padding:28px 18px;text-align:center;color:#1c2b45}
+.support-done i{font-size:42px;color:#0ca66a}
+.support-done p{margin:10px 0 0;font-weight:700;font-size:14px}
+@media (max-width:640px){
+  .support-widget{inset-block-end:14px}
+  html[dir="rtl"] .support-widget{left:14px}
+  html[dir="ltr"] .support-widget{right:14px}
+  .support-fab{width:52px;height:52px;font-size:22px}
+  .support-panel{inset-block-end:64px}
+}
+body:has(.sidebar.open) .support-widget{display:none}
+@media print{.support-widget{display:none}}
