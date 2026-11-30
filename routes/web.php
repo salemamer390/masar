@@ -135,12 +135,6 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
     Route::get('/company/invites', [CompanyInviteController::class, 'index'])
         ->middleware('permission:users.view')
         ->name('company.invites');
-    Route::post('/company/invites', [CompanyInviteController::class, 'store'])
-        ->middleware(['permission:users.view', 'throttle:10,1'])
-        ->name('company.invites.store');
-    Route::delete('/company/invites/{invite}', [CompanyInviteController::class, 'destroy'])
-        ->middleware('permission:users.view')
-        ->name('company.invites.destroy');
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])

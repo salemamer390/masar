@@ -227,16 +227,16 @@
    </article>
 
    <article class="owner-card">
-    <header><h2><i class="bi bi-people"></i> {{ __('عدد الدعوات لكل حساب جديد') }}</h2></header>
+    <header><h2><i class="bi bi-people"></i> {{ __('عدد التسجيلات لكل كود شركة') }}</h2></header>
     <form method="POST" action="{{ route('owner.invites.settings') }}">
      @csrf
      @method('PUT')
-     <label class="full">{{ __('عدد الدعوات الافتراضي') }}
+     <label class="full">{{ __('عدد التسجيلات المسموح بها') }}
       <input type="number" name="default_quota" min="0" max="1000" value="{{ $inviteDefaultQuota ?? 10 }}" required>
      </label>
      <button class="btn btn-primary full mt-2">{{ __('حفظ العدد') }}</button>
     </form>
-    <p class="muted small mt-2 mb-0">{{ __('يسري على الحسابات الجديدة فقط. الحسابات الحالية تحتفظ برصيدها الحالي.') }}</p>
+    <p class="muted small mt-2 mb-0">{{ __('كل حساب شركة يحصل على كود واحد، وهذا الرقم هو أقصى عدد شركات يمكنها التسجيل به. يسري على الحسابات الجديدة، ويمكن تعديله لأي حساب من قاعدة البيانات.') }}</p>
    </article>
   </div>
 
@@ -263,7 +263,7 @@
  <td>{{ $invite->note ?: '—' }}@if($invite->email)<br><small class="muted" dir="ltr">{{ $invite->email }}</small>@endif</td>
  <td>{{ $invite->uses }} / {{ $invite->max_uses }}</td>
  <td><span class="owner-status {{ $invite->statusKey() === 'active' ? 'approved' : ($invite->statusKey() === 'used' ? 'pending' : 'rejected') }}">{{ $invite->statusLabel() }}</span></td>
- <td>{{ $invite->created_at?->format('d/m/Y') }}@if($invite->acceptedCompany)<br><small class="muted">{{ __('انضم:') }} {{ $invite->acceptedCompany->name }}</small>@endif</td>
+ <td>{{ $invite->created_at?->format('d/m/Y') }}@if($invite->invitedCompanies->isNotEmpty())<br><small class="muted">{{ __('انضم:') }} {{ $invite->invitedCompanies->pluck('name')->take(2)->implode('، ') }}@if($invite->invitedCompanies->count() > 2) {{ __('وغيرها') }}@endif</small>@endif</td>
  <td style="white-space:nowrap">
   <button type="button" class="btn btn-light btn-sm" data-copy="{{ $invite->signupUrl() }}"><i class="bi bi-clipboard"></i></button>
   @if($invite->isUsable())

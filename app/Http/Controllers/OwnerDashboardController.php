@@ -71,7 +71,7 @@ class OwnerDashboardController extends Controller
         $inviteDefaultQuota = $inviteSettings->defaultQuota();
         // Guarded so the owner panel still opens before the invites table exists.
         $inviteRows = \Illuminate\Support\Facades\Schema::hasTable('invites')
-            ? \App\Models\Invite::with(['company', 'acceptedCompany'])->latest('id')->limit(200)->get()
+            ? \App\Models\Invite::with(['company', 'invitedCompanies'])->latest('id')->limit(200)->get()
             : collect();
         $inviteActiveCount = $inviteRows->filter(fn ($invite) => $invite->isUsable())->count();
 

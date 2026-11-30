@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 /**
@@ -18,7 +19,7 @@ class Invite extends Model
     public const STATUS_REVOKED = 'revoked';
 
     protected $fillable = [
-        'code', 'company_id', 'accepted_company_id', 'created_by_user_id',
+        'code', 'company_id', 'created_by_user_id',
         'note', 'email', 'max_uses', 'uses', 'expires_at', 'revoked_at', 'last_used_at',
     ];
 
@@ -35,9 +36,10 @@ class Invite extends Model
         return $this->belongsTo(Company::class);
     }
 
-    public function acceptedCompany(): BelongsTo
+    /** Companies that created their account with this code. */
+    public function invitedCompanies(): HasMany
     {
-        return $this->belongsTo(Company::class, 'accepted_company_id');
+        return $this->hasMany(Company::class, 'invited_by_invite_id');
     }
 
     public function creator(): BelongsTo
@@ -58,6 +60,11 @@ class Invite extends Model
     public function isExhausted(): bool
     {
         return $this->uses >= $this->max_uses;
+    }
+
+    public function remaining(): int
+    {
+        return max(0, (int) $this->max_uses - (int) $this->uses);
     }
 
     public function isUsable(): bool

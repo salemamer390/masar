@@ -134,6 +134,7 @@ class AuthController extends Controller
                 'status' => 'active',
                 // Every new account can invite people; the owner controls the default.
                 'invite_quota' => $invites->defaultQuota(),
+                'invited_by_invite_id' => $invite?->id,
             ]);
 
             CompanySubscription::create([
@@ -161,8 +162,11 @@ class AuthController extends Controller
             ]);
 
             if ($invite) {
-                $invites->consume($invite, $company);
+                $invites->consume($invite);
             }
+
+            // The new company gets its own single personal invite code.
+            $invites->companyInvite($company, $user);
 
             return $user;
         });
