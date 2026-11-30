@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ActivityLog;
+use App\Models\Invite;
+use App\Services\InviteService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+
+/**
+ * Owner controls for invite-only signup: the on/off switch, the default
+ * quota for new accounts, and platform invite codes the owner can hand out.
+ */
+class OwnerInviteController extends Controller
+{
+    public function updateMode(Request $request, InviteService $invites)
+    {
+        $data = $request->validate([
+            'invite_only' => ['required', 'in:0,1'],
+        ]);
+
+        $enabled = $data['invite_only'] === '1';
+        $invites->setInviteOnly($enabled);
+
+        ActivityLog::record(
+            'invite_mode_changed',
+            $enabled
+                ? __('تم تفعيل التسجيل بالدعوة فقط.')
+                : __('تم إرجاع التسجيل المفتوح للجميع.'),
+            null,
+            null,
+            ['signup_invite_only' => $enabled ? '1' : '0'],
+            'invites'
+        );
+
+        return redirect()
+            ->route('owner.index')
+            ->with('open_owner_tab', 'invites')
+            ->with('toast', $enabled
+                ? __('تم تفعيل التسجيل بالدعوة فقط. لن يستطيع أحد إنشاء حساب بدون كود.')
+                : __('تم إرجاع التسجيل المفتوح. أي شخص يستطيع إنشاء حساب الآن.'));
+    }
+
+    public function updateSettings(Request $request, InviteService $invites)
+    {
+        $data = $request->validate([
+            'default_quota' => ['required', 'integer', 'min:0', 'max:'.InviteService::MAX_QUOTA],
+        ], [
+            'default_quota.required' => __('أدخل عدد الدعوات الافتراضي.'),
+            'default_quota.integer' => __('عدد الدعوات يجب أن يكون رقمًا.'),
+            'default_quota.min' => __('عدد الدعوات لا يقل عن صفر.'),
+            'default_quota.max' => __('عدد الدعوات كبير جدًا.'),
+        ]);
+
+        $invites->setDefaultQuota((int) $data['default_quota']);
+
+        ActivityLog::record(
+            'invite_quota_changed',
+            __('تم تحديث عدد الدعوات الافتراضي لكل حساب جديد إلى :count.', ['count' => $data['default_quota']]),
+            null,
+            null,
+            ['invite_default_quota' => (string) $data['default_quota']],
+            'invites'
+        );
+
+        return redirect()
+            ->route('owner.index')
+            ->with('open_owner_tab', 'invites')
+            ->with('toast', __('تم حفظ عدد الدعوات الافتراضي. يسري على الحسابات الجديدة.'));
+    }
+
+    public function store(Request $request, InviteService $invites)
+    {
+        $data = $request->validate([
+            'count' => ['required', 'integer', 'min:1', 'max:50'],
+            'note' => ['nullable', 'string', 'max:190'],
+            'email' => ['nullable', 'email', 'max:190'],
+            'max_uses' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'expires_in_days' => ['nullable', 'integer', 'min:1', 'max:365'],
+        ], [
+            'count.required' => __('حدد عدد الأكواد المطلوب.'),
+            'count.min' => __('أنشئ كودًا واحدًا على الأقل.'),
+            'count.max' => __('الحد الأقصى 50 كودًا في المرة.'),
+            'email.email' => __('يرجى إدخال بريد إلكتروني صحيح.'),
+        ]);
+
+        $options = [
+            'note' => $data['note'] ?? null,
+            'email' => $data['email'] ?? null,
+            'max_uses' => (int) ($data['max_uses'] ?? 1),
+            'expires_at' => ! empty($data['expires_in_days'])
+                ? Carbon::now()->addDays((int) $data['expires_in_days'])
+                : null,
+        ];
+
+        $created = collect();
+        for ($i = 0; $i < (int) $data['count']; $i++) {
+            $created->push($invites->createForPlatform(auth('owner')->user(), $options));
+        }
+
+        ActivityLog::record(
+            'invites_generated',
+            __('أنشأ :count كود دعوة.', ['count' => $created->count()]),
+            null,
+            null,
+            ['codes' => $created->pluck('code')->all()],
+            'invites'
+        );
+
+        return redirect()
+            ->route('owner.index')
+            ->with('open_owner_tab', 'invites')
+            ->with('toast', __('تم إنشاء :count كود دعوة.', ['count' => $created->count()]));
+    }
+
+    public function destroy(Invite $invite)
+    {
+        if ($invite->isRevoked()) {
+            return redirect()->route('owner.index')->with('open_owner_tab', 'invites')
+                ->with('toast', __('الدعوة ملغاة بالفعل.'));
+        }
+
+        $invite->forceFill(['revoked_at' => now()])->save();
+
+        ActivityLog::record(
+            'invite_revoked',
+            __('ألغى كود الدعوة: :code', ['code' => $invite->code]),
+            $invite,
+            ['revoked_at' => null],
+            ['revoked_at' => now()->toDateTimeString()],
+            'invites'
+        );
+
+        return redirect()->route('owner.index')->with('open_owner_tab', 'invites')
+            ->with('toast', __('تم إلغاء كود الدعوة.'));
+    }
+}

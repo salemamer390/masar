@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\CompanyInviteController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DashboardDetailController;
@@ -73,6 +74,11 @@ foreach ([
 }
 
 Route::post('/contact', [MarketingSiteController::class, 'submitContact'])->middleware('throttle:5,1')->name('site.contact.submit');
+
+// Invite link: /join/ODIR-XXXXXX opens the signup page with the code filled in.
+Route::get('/join/{code}', function (string $code) {
+    return redirect()->route('site.signup', ['invite' => $code]);
+})->name('invite.join');
 Route::get('/forgot-password', [MarketingSiteController::class, 'forgotPassword'])->name('password.request');
 Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email');
 Route::get('/reset-password/{token}', [MarketingSiteController::class, 'resetPassword'])->name('password.reset');
@@ -124,6 +130,17 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
     Route::post('/company/renewals', [SubscriptionRenewalController::class, 'store'])
         ->middleware('permission:users.view')
         ->name('company.renewals.store');
+
+    // Company invites: each account shares its own quota of invite codes.
+    Route::get('/company/invites', [CompanyInviteController::class, 'index'])
+        ->middleware('permission:users.view')
+        ->name('company.invites');
+    Route::post('/company/invites', [CompanyInviteController::class, 'store'])
+        ->middleware(['permission:users.view', 'throttle:10,1'])
+        ->name('company.invites.store');
+    Route::delete('/company/invites/{invite}', [CompanyInviteController::class, 'destroy'])
+        ->middleware('permission:users.view')
+        ->name('company.invites.destroy');
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])
@@ -646,6 +663,12 @@ Route::middleware(['no_auth_cache', 'owner'])->prefix('owner')->name('owner.')->
     Route::post('/database-updates/run', [\App\Http\Controllers\OwnerDatabaseUpdateController::class, 'run'])
         ->middleware('throttle:6,1')
         ->name('database-updates.run');
+
+    // Invite-only signup: the mode switch, the default quota and platform codes.
+    Route::post('/invites/mode', [\App\Http\Controllers\OwnerInviteController::class, 'updateMode'])->name('invites.mode');
+    Route::put('/invites/settings', [\App\Http\Controllers\OwnerInviteController::class, 'updateSettings'])->name('invites.settings');
+    Route::post('/invites', [\App\Http\Controllers\OwnerInviteController::class, 'store'])->middleware('throttle:10,1')->name('invites.store');
+    Route::delete('/invites/{invite}', [\App\Http\Controllers\OwnerInviteController::class, 'destroy'])->name('invites.destroy');
     // Platform-wide social insurance and income tax rules (apply to every company).
     Route::put('/payroll-rules/settings', [\App\Http\Controllers\OwnerPayrollRulesController::class, 'updateSettings'])->name('payroll-rules.settings');
     Route::put('/payroll-rules/tax', [\App\Http\Controllers\OwnerPayrollRulesController::class, 'updateTax'])->name('payroll-rules.tax');

@@ -17,6 +17,7 @@
  <div class="owner-tabs" role="tablist">
   <button class="owner-tab active" data-tab="overview"><i class="bi bi-grid-1x2"></i> {{ __('نظرة عامة') }}</button>
   <button class="owner-tab" data-tab="companies"><i class="bi bi-buildings"></i> {{ __('الشركات') }} <b>{{$companies->count()}}</b></button>
+  <button class="owner-tab" data-tab="invites"><i class="bi bi-envelope-paper"></i> {{ __('الدعوات') }} @if(($inviteActiveCount ?? 0) > 0)<b>{{ $inviteActiveCount }}</b>@endif</button>
   <button class="owner-tab" data-tab="plans"><i class="bi bi-layers"></i> {{ __('الباقات') }} <b>{{$plans->count()}}</b></button>
   <button class="owner-tab" data-tab="requests"><i class="bi bi-arrow-repeat"></i> {{ __('طلبات التجديد') }} <b>{{$pendingRenewals}}</b></button>
   <button class="owner-tab" data-tab="data"><i class="bi bi-database"></i> {{ __('البيانات') }}</button>
@@ -200,6 +201,82 @@
   <aside class="owner-card help-card"><header><h2><i class="bi bi-lightbulb"></i> {{ __('إرشادات') }}</h2></header><ul><li>{{ __('اكتب رسالة واضحة ومباشرة.') }}</li><li>{{ __('راجع الشركة المستهدفة قبل الإرسال.') }}</li><li>{{ __('سيتم حفظ العملية في سجل العمليات.') }}</li></ul></aside></div>
  </section>
 
+
+ <section class="owner-panel" data-panel="invites" hidden>
+  <div class="section-toolbar"><div><h2>{{ __('الدعوات والتسجيل') }}</h2><p>{{ __('تحكم في التسجيل بالدعوة فقط، وأنشئ أكواد دعوة توزعها على من تريد دعوته.') }}</p></div></div>
+
+  <div class="owner-notification-grid">
+   <article class="owner-card">
+    <header><h2><i class="bi bi-shield-lock"></i> {{ __('حالة التسجيل') }}</h2></header>
+    <div class="invite-mode-state {{ ($inviteOnly ?? false) ? 'is-on' : 'is-off' }}">
+     <i class="bi {{ ($inviteOnly ?? false) ? 'bi-lock-fill' : 'bi-unlock-fill' }}"></i>
+     <div>
+      <strong>{{ ($inviteOnly ?? false) ? __('التسجيل بالدعوة فقط') : __('التسجيل مفتوح للجميع') }}</strong>
+      <small>{{ ($inviteOnly ?? false) ? __('لا يمكن إنشاء حساب شركة بدون كود دعوة صالح.') : __('أي شخص يستطيع إنشاء حساب شركة من صفحة التسجيل.') }}</small>
+     </div>
+    </div>
+    <form method="POST" action="{{ route('owner.invites.mode') }}" class="mt-3">
+     @csrf
+     <input type="hidden" name="invite_only" value="{{ ($inviteOnly ?? false) ? '0' : '1' }}">
+     <button class="btn {{ ($inviteOnly ?? false) ? 'btn-outline-danger' : 'btn-primary' }} full">
+      <i class="bi {{ ($inviteOnly ?? false) ? 'bi-unlock' : 'bi-lock' }}"></i>
+      {{ ($inviteOnly ?? false) ? __('إرجاع التسجيل المفتوح') : __('تفعيل التسجيل بالدعوة فقط') }}
+     </button>
+    </form>
+    <p class="muted small mt-2 mb-0">{{ __('الحسابات الحالية لا تتأثر بالتفعيل أو الإيقاف؛ التغيير يخص التسجيل الجديد فقط.') }}</p>
+   </article>
+
+   <article class="owner-card">
+    <header><h2><i class="bi bi-people"></i> {{ __('عدد الدعوات لكل حساب جديد') }}</h2></header>
+    <form method="POST" action="{{ route('owner.invites.settings') }}">
+     @csrf
+     @method('PUT')
+     <label class="full">{{ __('عدد الدعوات الافتراضي') }}
+      <input type="number" name="default_quota" min="0" max="1000" value="{{ $inviteDefaultQuota ?? 10 }}" required>
+     </label>
+     <button class="btn btn-primary full mt-2">{{ __('حفظ العدد') }}</button>
+    </form>
+    <p class="muted small mt-2 mb-0">{{ __('يسري على الحسابات الجديدة فقط. الحسابات الحالية تحتفظ برصيدها الحالي.') }}</p>
+   </article>
+  </div>
+
+  <article class="owner-card mt-3">
+   <header><h2><i class="bi bi-plus-circle"></i> {{ __('إنشاء أكواد دعوة') }}</h2></header>
+   <form method="POST" action="{{ route('owner.invites.store') }}" class="form-grid invite-owner-form">
+    @csrf
+    <label>{{ __('عدد الأكواد') }}<input type="number" name="count" min="1" max="50" value="1" required></label>
+    <label>{{ __('عدد مرات الاستخدام لكل كود') }}<input type="number" name="max_uses" min="1" max="100" value="1"></label>
+    <label>{{ __('ملاحظة') }} <small class="muted">{{ __('(اختياري)') }}</small><input name="note" maxlength="190" placeholder="{{ __('مثال: دعوة شركة من لينكد إن') }}"></label>
+    <label>{{ __('بريد المدعو') }} <small class="muted">{{ __('(اختياري)') }}</small><input type="email" name="email" maxlength="190" dir="ltr" placeholder="name@company.com"></label>
+    <label>{{ __('تنتهي بعد (أيام)') }} <small class="muted">{{ __('(اختياري)') }}</small><input type="number" name="expires_in_days" min="1" max="365" placeholder="{{ __('بدون انتهاء') }}"></label>
+    <div class="invite-owner-actions"><button class="btn btn-primary"><i class="bi bi-magic"></i> {{ __('إنشاء الأكواد') }}</button></div>
+   </form>
+  </article>
+
+  <article class="owner-card table-card mt-3">
+   <div class="section-toolbar"><div><h2>{{ __('كل أكواد الدعوة') }}</h2><p>{{ __('أكوادك وأكواد الشركات، وحالة كل كود.') }}</p></div></div>
+   <div class="table-scroll"><table><thead><tr><th>{{ __('الكود') }}</th><th>{{ __('المصدر') }}</th><th>{{ __('ملاحظة') }}</th><th>{{ __('الاستخدام') }}</th><th>{{ __('الحالة') }}</th><th>{{ __('أنشأها') }}</th><th></th></tr></thead><tbody>
+@forelse(($inviteRows ?? collect()) as $invite)
+<tr>
+ <td><code dir="ltr">{{ $invite->code }}</code></td>
+ <td>{{ $invite->company?->name ?? __('المالك') }}</td>
+ <td>{{ $invite->note ?: '—' }}@if($invite->email)<br><small class="muted" dir="ltr">{{ $invite->email }}</small>@endif</td>
+ <td>{{ $invite->uses }} / {{ $invite->max_uses }}</td>
+ <td><span class="owner-status {{ $invite->statusKey() === 'active' ? 'approved' : ($invite->statusKey() === 'used' ? 'pending' : 'rejected') }}">{{ $invite->statusLabel() }}</span></td>
+ <td>{{ $invite->created_at?->format('d/m/Y') }}@if($invite->acceptedCompany)<br><small class="muted">{{ __('انضم:') }} {{ $invite->acceptedCompany->name }}</small>@endif</td>
+ <td style="white-space:nowrap">
+  <button type="button" class="btn btn-light btn-sm" data-copy="{{ $invite->signupUrl() }}"><i class="bi bi-clipboard"></i></button>
+  @if($invite->isUsable())
+  <form method="POST" action="{{ route('owner.invites.destroy', $invite) }}" style="display:inline" onsubmit="return confirm(@json(__('إلغاء كود الدعوة؟')))">@csrf @method('DELETE')<button class="btn btn-light btn-sm text-danger" aria-label="{{ __('إلغاء') }}"><i class="bi bi-x-circle"></i></button></form>
+  @endif
+ </td>
+</tr>
+@empty
+<tr><td colspan="7" class="muted center">{{ __('لا توجد أكواد دعوة بعد.') }}</td></tr>
+@endforelse
+   </tbody></table></div>
+  </article>
+ </section>
  <section class="owner-panel" data-panel="audit" hidden>
   <div class="section-toolbar"><div><h2>{{ __('سجل العمليات التشغيلية') }}</h2><p>{{ __('آخر عمليات الاشتراكات وتحديثات قاعدة البيانات.') }}</p></div><input id="auditSearch" class="search-input" placeholder="{{ __('البحث في السجل...') }}"></div>
   <article class="owner-card table-card"><div class="table-scroll"><table id="auditTable"><thead><tr><th>{{ __('العملية') }}</th><th>{{ __('المستخدم') }}</th><th>{{ __('التفاصيل') }}</th><th>{{ __('التاريخ') }}</th></tr></thead><tbody>@forelse($subscriptionActivity as $activity)<tr><td>{{$activity->action}}</td><td>{{$activity->user?->name??__('النظام')}}</td><td>{{$activity->description}}</td><td>{{$activity->created_at?->format('d/m/Y H:i')}}</td></tr>@empty<tr><td colspan="4" class="muted center">{{ __('لا توجد عمليات مسجلة.') }}</td></tr>@endforelse</tbody></table></div></article>
@@ -263,6 +340,13 @@ function openOwnerTab(name){
 }
 document.querySelectorAll('.owner-tab').forEach(t=>t.addEventListener('click',()=>openOwnerTab(t.dataset.tab)));
 const preferredOwnerTab=@json(session('open_owner_tab'));
+document.querySelectorAll('[data-panel="invites"] [data-copy]').forEach(function(button){
+  button.addEventListener('click',function(){
+    var text=button.getAttribute('data-copy');
+    var done=function(){var html=button.innerHTML;button.innerHTML='<i class="bi bi-check2"></i>';setTimeout(function(){button.innerHTML=html},1600);};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done).catch(function(){window.prompt('',text)});}else{window.prompt('',text);}
+  });
+});
 if(preferredOwnerTab)openOwnerTab(preferredOwnerTab);
 document.getElementById('toggleCompanyForm')?.addEventListener('click',()=>{const f=document.getElementById('company-form');f.hidden=!f.hidden;});
 document.getElementById('togglePlanForm')?.addEventListener('click',()=>{const f=document.getElementById('plan-form');f.hidden=!f.hidden;});

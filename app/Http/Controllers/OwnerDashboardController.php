@@ -65,6 +65,16 @@ class OwnerDashboardController extends Controller
             ->limit(30)
             ->get();
 
+        // Invite-only signup: mode, default quota and every invite code.
+        $inviteSettings = app(\App\Services\InviteService::class);
+        $inviteOnly = $inviteSettings->inviteOnly();
+        $inviteDefaultQuota = $inviteSettings->defaultQuota();
+        // Guarded so the owner panel still opens before the invites table exists.
+        $inviteRows = \Illuminate\Support\Facades\Schema::hasTable('invites')
+            ? \App\Models\Invite::with(['company', 'acceptedCompany'])->latest('id')->limit(200)->get()
+            : collect();
+        $inviteActiveCount = $inviteRows->filter(fn ($invite) => $invite->isUsable())->count();
+
         $companyDetails = $this->companyDetails($companies, $latestSubscriptions, $renewalRequests);
         $pendingErasureFiles = app(CompanyErasureService::class)->pendingManifestCount();
 
@@ -78,7 +88,8 @@ class OwnerDashboardController extends Controller
             'activeCompanies', 'activeSubscriptions', 'expiringSubscriptions',
             'pendingRenewals', 'approvedRevenue', 'companiesByPlan',
             'totalEmployees', 'totalUsers', 'dataStats', 'subscriptionActivity',
-            'databaseUpdateStatus', 'companyDetails', 'pendingErasureFiles'
+            'databaseUpdateStatus', 'companyDetails', 'pendingErasureFiles',
+            'inviteOnly', 'inviteDefaultQuota', 'inviteRows', 'inviteActiveCount'
         ));
     }
 
