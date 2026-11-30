@@ -132,6 +132,17 @@
     card.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
     pop.classList.add('is-open');
+    // Phones: the card is a fixed sheet. Anchor it under the whole top bar
+    // (which wraps to two rows there) instead of a hard-coded offset.
+    if (window.matchMedia('(max-width: 800px)').matches) {
+      var bar = document.querySelector('.topbar') || trigger;
+      var top = Math.round(bar.getBoundingClientRect().bottom + 8);
+      card.style.top = top + 'px';
+      card.style.maxHeight = Math.max(220, window.innerHeight - top - 12) + 'px';
+    } else {
+      card.style.top = '';
+      card.style.maxHeight = '';
+    }
   }
   function close() {
     card.hidden = true;
