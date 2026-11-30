@@ -6,4 +6,5 @@ window.addEventListener('pageshow', function (event) {
     if (event.persisted || (performance.getEntriesByType('navigation')[0]?.type === 'back_forward')) window.location.reload();
 });
 </script><script src="{{ asset('password-visibility.js') }}" defer></script>@include('components.pwa-register')
+@include('components.support-widget')
 </body></html>

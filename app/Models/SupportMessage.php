@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SupportMessage extends Model
 {
-    protected $fillable = ['company_id', 'user_id', 'name', 'message', 'read_at'];
+    protected $fillable = ['company_id', 'user_id', 'name', 'contact', 'message', 'read_at'];
 
     protected $casts = ['read_at' => 'datetime'];
 

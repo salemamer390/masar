@@ -1,11 +1,13 @@
-@auth
 @php
   $supportUser = auth()->user();
+  $supportGuest = $supportUser === null;
   $supportWa = preg_replace('/\D+/', '', (string) config('app.support_whatsapp', '201001028549'));
   $supportWaText = __('مرحبًا، أحتاج مساعدة في :brand', ['brand' => config('app.brand', 'ODIR HR')]);
 @endphp
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('support-widget.css') }}?v={{ @filemtime(public_path('support-widget.css')) }}">
-<div class="support-widget" id="supportWidget" data-url="{{ route('support.messages.store') }}">
+<div class="support-widget" id="supportWidget" data-url="{{ route('support.messages.store') }}" data-guest="{{ $supportGuest ? '1' : '0' }}">
+  <input type="hidden" id="supportCsrf" value="{{ csrf_token() }}">
   <div class="support-panel" id="supportPanel" role="dialog" aria-label="{{ __('الدعم') }}" hidden>
     <div class="support-panel-head">
       <button type="button" class="support-back" id="supportBack" aria-label="{{ __('رجوع') }}" hidden><i class="bi bi-arrow-right"></i></button>
@@ -31,10 +33,15 @@
 
     <form class="support-form" id="supportForm" novalidate hidden data-allow-duplicate-submit="true">
       <label>{{ __('الاسم') }}
-        <input type="text" name="name" maxlength="150" required value="{{ $supportUser->name }}">
+        <input type="text" name="name" maxlength="150" required value="{{ $supportUser?->name }}">
       </label>
-      @if($supportUser->company?->name)
+      @if(! $supportGuest && $supportUser->company?->name)
       <div class="support-company"><i class="bi bi-building"></i> {{ $supportUser->company->name }}</div>
+      @endif
+      @if($supportGuest)
+      <label>{{ __('رقم الهاتف أو البريد الإلكتروني') }}
+        <input type="text" name="contact" maxlength="190" required autocomplete="email" placeholder="{{ __('مثال: 01012345678 أو name@example.com') }}">
+      </label>
       @endif
       <label>{{ __('رسالتك') }}
         <textarea name="message" rows="4" maxlength="2000" required placeholder="{{ __('اكتب مشكلتك أو استفسارك...') }}"></textarea>
@@ -61,10 +68,12 @@
   const panel = $('supportPanel'), fab = $('supportFab'), choices = $('supportChoices'),
         form = $('supportForm'), done = $('supportDone'), back = $('supportBack'),
         title = $('supportTitle'), sub = $('supportSub'), err = $('supportError'), send = $('supportSend');
+  const isGuest = root.dataset.guest === '1';
   const T = {
     help: @json(__('كيف نساعدك؟')), pick: @json(__('اختر طريقة التواصل المناسبة لك')),
     write: @json(__('أرسل رسالة')), writeSub: @json(__('سنرد عليك في أقرب وقت')),
     thanks: @json(__('شكرًا لك')), fail: @json(__('تعذر الإرسال، حاول مرة أخرى.')), need: @json(__('اكتب اسمك ورسالتك أولًا.')),
+    needContact: @json(__('أدخل رقم هاتفك أو بريدك الإلكتروني.')),
     sending: @json(__('جارٍ الإرسال...')),
   };
   const sendHtml = send.innerHTML;
@@ -88,15 +97,17 @@
   document.addEventListener('click', e => { if (!panel.hidden && !root.contains(e.target)) setOpen(false); });
   form.addEventListener('submit', async e => {
     e.preventDefault(); err.hidden = true;
+    const contact = form.contact ? form.contact.value.trim() : '';
     if (!form.name.value.trim() || form.message.value.trim().length < 3) { err.textContent = T.need; err.hidden = false; return; }
+    if (isGuest && !contact) { err.textContent = T.needContact; err.hidden = false; return; }
     send.disabled = true;
     send.innerHTML = '<span class="spinner-border spinner-border-sm ms-1" aria-hidden="true"></span> ' + T.sending;
     try {
+      const csrf = document.querySelector('meta[name="csrf-token"]')?.content || $('supportCsrf')?.value || '';
       const res = await fetch(root.dataset.url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json',
-                   'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
-        body: JSON.stringify({ name: form.name.value, message: form.message.value }),
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+        body: JSON.stringify({ name: form.name.value, message: form.message.value, contact: contact }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.message || (body.errors && Object.values(body.errors)[0][0]) || T.fail);
@@ -116,4 +127,3 @@
   });
 })();
 </script>
-@endauth

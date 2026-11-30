@@ -639,8 +639,8 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
 });
 
 
-// Support button message (any signed-in user).
-Route::post('/support/messages', [\App\Http\Controllers\SupportMessageController::class, 'store'])->middleware(['auth', 'throttle:5,1'])->name('support.messages.store');
+// Support button message (signed-in users and visitors on the public pages).
+Route::post('/support/messages', [\App\Http\Controllers\SupportMessageController::class, 'store'])->middleware(['throttle:5,1'])->name('support.messages.store');
 
 // Private owner dashboard: not listed in the sidebar. It authenticates
 // through the dedicated `owner` guard (its own login below); the `owner`
