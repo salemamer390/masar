@@ -141,5 +141,6 @@ window.addEventListener('pageshow', function (event) {
 });
 </script>
 <script src="{{ asset('password-visibility.js') }}" defer></script>
+@include('components.support-widget')
 </body>
 </html>

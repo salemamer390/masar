@@ -24,4 +24,5 @@
 </main>
 <footer class="footer" id="contact"><div class="wrap footer-inner"><span>{{ \App\Http\Middleware\SetLocale::isRtl() ? '© 2026 اودير HR — جميع الحقوق محفوظة' : __('© 2026 اودير HR — جميع الحقوق محفوظة') }}</span><span>{{ \App\Http\Middleware\SetLocale::isRtl() ? 'إدارة الموارد البشرية بذكاء وبساطة' : __('إدارة الموارد البشرية بذكاء وبساطة') }}</span></div></footer>
 @include('components.pwa-register')
+@include('components.support-widget')
 </body></html>

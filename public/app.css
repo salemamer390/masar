@@ -4919,24 +4919,6 @@ body {
 .stat-grid.compact .stat-card small,
 .employee-kpi small { font-size: 9px; line-height: 1.25; }
 
-/* The toggle hides summary KPI groups only; detailed data cards remain intact. */
-body.masar-cards-hidden .stat-grid.compact,
-body.masar-cards-hidden .employee-kpi-grid,
-body.masar-cards-hidden .reference-kpi-grid--six,
-body.masar-cards-hidden .payroll-employee-kpi-grid {
-  display: none !important;
-}
-.cards-visibility-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.cards-visibility-toggle[aria-pressed="false"] {
-  color: var(--color-primary);
-  background: var(--color-primary-soft);
-  border-color: #b8d4ff;
-}
-
 @media (max-width: 1350px) {
   .stat-grid.compact,
   .payroll-employee-kpi-grid,

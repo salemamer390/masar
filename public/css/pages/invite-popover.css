@@ -9,30 +9,33 @@
 .invite-pop-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 38px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid #dbe4f3;
-  background: #fff;
-  color: #1f2a44;
+  gap: 8px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1px solid #1b4fc0;
+  background: linear-gradient(180deg, #2f6fe0, #1c56c9);
+  color: #fff;
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
+  box-shadow: 0 6px 14px -6px rgba(28, 86, 201, .55), inset 0 1px 0 rgba(255, 255, 255, .18);
   transition: background .16s ease, border-color .16s ease, box-shadow .16s ease, color .16s ease;
 }
 .invite-pop-trigger i {
-  font-size: 15px;
-  color: #2f6fe0;
+  font-size: 16px;
+  color: #fff;
   line-height: 1;
 }
 .invite-pop-trigger:hover,
 .invite-pop.is-open .invite-pop-trigger {
-  background: #f2f7ff;
-  border-color: #b9cdf3;
-  color: #1746a2;
+  background: linear-gradient(180deg, #2b66d4, #1746a2);
+  border-color: #1746a2;
+  color: #fff;
+  box-shadow: 0 8px 18px -6px rgba(23, 70, 162, .6), inset 0 1px 0 rgba(255, 255, 255, .22);
 }
 .invite-pop-trigger:focus-visible {
   outline: 2px solid #2f6fe0;
@@ -42,7 +45,8 @@
 .invite-pop-card {
   position: absolute;
   top: calc(100% + 10px);
-  inset-inline-start: 0;
+  inset-inline-start: auto;
+  inset-inline-end: 0;
   width: 344px;
   max-width: calc(100vw - 20px);
   background: #fff;
@@ -228,13 +232,14 @@
 /* Phone: the card becomes a sheet under the top bar. */
 @media (max-width: 800px) {
   .invite-pop-trigger {
-    width: 38px;
-    padding: 0;
-    justify-content: center;
-    border-radius: 50%;
+    height: 36px;
+    padding: 0 13px;
+    gap: 6px;
+    font-size: 12.5px;
+    border-radius: 10px;
   }
-  .invite-pop-trigger-text {
-    display: none;
+  .invite-pop-trigger i {
+    font-size: 14px;
   }
   .invite-pop-card {
     position: fixed;
@@ -251,17 +256,18 @@
 
 /* Dark mode (body.preview-dark toggled by the top bar theme button). */
 body.preview-dark .invite-pop-trigger {
-  background: #1b2536;
-  border-color: #2c3a52;
-  color: #e6edf9;
+  background: linear-gradient(180deg, #3b7cf0, #2560d8);
+  border-color: #4b8bf5;
+  color: #fff;
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .16);
 }
 body.preview-dark .invite-pop-trigger i {
-  color: #7fb0ff;
+  color: #fff;
 }
 body.preview-dark .invite-pop-trigger:hover,
 body.preview-dark .invite-pop.is-open .invite-pop-trigger {
-  background: #22304a;
-  border-color: #3a4c6b;
+  background: linear-gradient(180deg, #4a89f7, #2f6fe0);
+  border-color: #6aa2ff;
   color: #fff;
 }
 body.preview-dark .invite-pop-card {
