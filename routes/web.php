@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\AttendanceController;
-use App\Http\Controllers\CompanyInviteController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DashboardDetailController;
@@ -130,11 +129,6 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
     Route::post('/company/renewals', [SubscriptionRenewalController::class, 'store'])
         ->middleware('permission:users.view')
         ->name('company.renewals.store');
-
-    // Company invites: each account shares its own quota of invite codes.
-    Route::get('/company/invites', [CompanyInviteController::class, 'index'])
-        ->middleware('permission:users.view')
-        ->name('company.invites');
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])

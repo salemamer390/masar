@@ -1,0 +1,305 @@
+/* Invite popover in the fixed top bar (all authenticated pages). */
+.invite-pop {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.invite-pop-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #dbe4f3;
+  background: #fff;
+  color: #1f2a44;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, box-shadow .16s ease, color .16s ease;
+}
+.invite-pop-trigger i {
+  font-size: 15px;
+  color: #2f6fe0;
+  line-height: 1;
+}
+.invite-pop-trigger:hover,
+.invite-pop.is-open .invite-pop-trigger {
+  background: #f2f7ff;
+  border-color: #b9cdf3;
+  color: #1746a2;
+}
+.invite-pop-trigger:focus-visible {
+  outline: 2px solid #2f6fe0;
+  outline-offset: 2px;
+}
+
+.invite-pop-card {
+  position: absolute;
+  top: calc(100% + 10px);
+  inset-inline-start: 0;
+  width: 344px;
+  max-width: calc(100vw - 20px);
+  background: #fff;
+  border: 1px solid #e6ecf6;
+  border-radius: 20px;
+  box-shadow: 0 26px 60px -22px rgba(15, 23, 42, .38), 0 4px 14px -8px rgba(15, 23, 42, .18);
+  z-index: 1085;
+  overflow: hidden;
+  text-align: start;
+}
+.invite-pop-card[hidden] {
+  display: none !important;
+}
+.invite-pop-close {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .82);
+  color: #52627c;
+  font-size: 12px;
+  cursor: pointer;
+  z-index: 2;
+  transition: background .15s ease, color .15s ease;
+}
+.invite-pop-close:hover {
+  background: #fff;
+  color: #1f2a44;
+}
+
+.invite-pop-art {
+  line-height: 0;
+  background: #eaf2ff;
+}
+.invite-pop-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.invite-pop-body {
+  padding: 16px 18px 18px;
+}
+
+.invite-pop-body h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #14203a;
+  letter-spacing: 0;
+}
+.invite-pop-text {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: #5b6b85;
+}
+
+.invite-pop-code {
+  border: 1px solid #e2eaf7;
+  background: #f6f9ff;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.invite-pop-code-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #7b8aa3;
+  margin-bottom: 4px;
+}
+.invite-pop-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.invite-pop-code-row code {
+  font-family: 'Cairo', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 2.4px;
+  color: #14203a;
+  background: none;
+  padding: 0;
+  unicode-bidi: isolate;
+}
+.invite-pop-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid #cddcf5;
+  background: #fff;
+  color: #2f6fe0;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+  flex: 0 0 auto;
+}
+.invite-pop-copy:hover {
+  background: #eef4ff;
+  border-color: #a9c6f4;
+}
+.invite-pop-copy.is-copied {
+  background: #e8f8ef;
+  border-color: #a9e0c1;
+  color: #1c8a4e;
+}
+.invite-pop-copy i {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.invite-pop-usage {
+  margin-top: 14px;
+}
+.invite-pop-usage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+.invite-pop-usage-head strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1f2a44;
+}
+.invite-pop-usage-head span {
+  color: #6b7b95;
+  font-weight: 600;
+}
+.invite-pop-full-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fdecec;
+  color: #b4342f !important;
+  font-size: 11px;
+  font-weight: 700;
+}
+.invite-pop-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: #e8eefa;
+  overflow: hidden;
+}
+.invite-pop-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2f6fe0, #38bdf8);
+  transition: width .3s ease;
+}
+.invite-pop-usage.is-full .invite-pop-bar span {
+  background: linear-gradient(90deg, #f0a43c, #e2643a);
+}
+.invite-pop-note {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: #a4552a;
+}
+
+/* The fixed sidebar (z-index 20) must not paint over an open card. */
+.topbar:has(.invite-pop.is-open) {
+  z-index: 30;
+}
+
+/* Phone: the card becomes a sheet under the top bar. */
+@media (max-width: 800px) {
+  .invite-pop-trigger {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+  .invite-pop-trigger-text {
+    display: none;
+  }
+  .invite-pop-card {
+    position: fixed;
+    top: 64px;
+    inset-inline: 10px;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 76px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 18px;
+  }
+}
+
+/* Dark mode (body.preview-dark toggled by the top bar theme button). */
+body.preview-dark .invite-pop-trigger {
+  background: #1b2536;
+  border-color: #2c3a52;
+  color: #e6edf9;
+}
+body.preview-dark .invite-pop-trigger i {
+  color: #7fb0ff;
+}
+body.preview-dark .invite-pop-trigger:hover,
+body.preview-dark .invite-pop.is-open .invite-pop-trigger {
+  background: #22304a;
+  border-color: #3a4c6b;
+  color: #fff;
+}
+body.preview-dark .invite-pop-card {
+  background: #141d2c;
+  border-color: #263247;
+  box-shadow: 0 26px 60px -22px rgba(0, 0, 0, .7);
+}
+body.preview-dark .invite-pop-art {
+  background: #1b2536;
+}
+body.preview-dark .invite-pop-body h3 {
+  color: #f1f5fc;
+}
+body.preview-dark .invite-pop-text {
+  color: #9fb0c8;
+}
+body.preview-dark .invite-pop-code {
+  background: #1b2536;
+  border-color: #2b3950;
+}
+body.preview-dark .invite-pop-code-row code {
+  color: #eaf1ff;
+}
+body.preview-dark .invite-pop-copy {
+  background: #22304a;
+  border-color: #33445f;
+  color: #9cc2ff;
+}
+body.preview-dark .invite-pop-usage-head strong {
+  color: #e6edf9;
+}
+body.preview-dark .invite-pop-usage-head span {
+  color: #93a4bd;
+}
+body.preview-dark .invite-pop-bar {
+  background: #263247;
+}
+body.preview-dark .invite-pop-close {
+  background: rgba(20, 29, 44, .8);
+  color: #b9c7dc;
+}
