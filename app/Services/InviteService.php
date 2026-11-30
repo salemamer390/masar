@@ -54,6 +54,12 @@ class InviteService
     {
         $code = $this->normalizeCode($code);
 
+        if ($code !== '' && ! $this->tableReady()) {
+            // The invites table is created by the owner from the database tab;
+            // until then an invite link must not break the signup page.
+            return ['ok' => false, 'invite' => null, 'error' => __('الدعوات غير مفعّلة بعد. جرّب تحديث الصفحة بعد قليل.')];
+        }
+
         if ($code === '') {
             return ['ok' => false, 'invite' => null, 'error' => __('أدخل كود الدعوة للمتابعة.')];
         }
