@@ -1,6 +1,8 @@
 @extends('layouts.app')
 @section('title',__('تفاصيل جهاز البصمة'))
 @section('content')
+@include('fingerprint.partials.lock-start')
+
 <div class="page-head"><div><h1>{{ $device->name }}</h1><p>{{ $device->connection_mode->label() }}@if($device->usesServerPull()) · <span dir="ltr">{{ $device->ip_address }}:{{ $device->port }}</span>@endif</p></div><a class="btn btn-outline-secondary" href="{{ route('fingerprint.devices.edit',$device) }}">{{ __('تعديل الجهاز') }}</a></div>
 @if(session('push_token'))
 <div class="alert alert-warning"><strong>{{ __('رمز ربط الجهاز (يظهر مرة واحدة فقط):') }}</strong><div dir="ltr" class="my-2"><code style="user-select:all">{{ session('push_token') }}</code></div><div>{{ __('انسخه الآن واضبطه في الجهاز أو برنامج الربط. لا يُحفظ إلا مشفرًا ولن يظهر مرة أخرى.') }}</div></div>
@@ -18,4 +20,6 @@
 <div class="panel mb-3"><h3>{{ __('ضبط برنامج الربط المحلي') }}</h3><ol><li>{{ __('انسخ مجلد') }} <code dir="ltr">bridge/</code> {{ __('من كود اودير إلى كمبيوتر داخل شبكة الشركة يصل للجهاز.') }}</li><li>{{ __('أنشئ') }} <code dir="ltr">config.json</code> {{ __('من المثال واملأ:') }} <code dir="ltr">masar_url</code> ({{ __('عنوان اودير بـ HTTPS') }}), <code dir="ltr">device_token</code> ({{ __('رمز ربط الجهاز') }}), <code dir="ltr">device_serial</code> ({{ __('الرقم التسلسلي') }}), {{ __('وعنوان IP والمنفذ المحليين للجهاز.') }}</li><li>{{ __('شغّل:') }} <code dir="ltr">php masar-fingerprint-bridge.php config.json</code> {{ __('واجعله يعمل مع بدء تشغيل الجهاز.') }}</li></ol><div class="alert alert-info mb-0">{{ __('التفاصيل الكاملة في') }} <code dir="ltr">bridge/README.md</code>.</div></div>
 @endif
 <div class="panel table-panel"><h3>{{ __('آخر سجلات المزامنة') }}</h3><div class="table-responsive"><table class="table"><thead><tr><th>{{ __('النوع') }}</th><th>{{ __('الحالة') }}</th><th>{{ __('المستلمة') }}</th><th>{{ __('المستوردة') }}</th><th>{{ __('المكررة') }}</th><th>{{ __('التاريخ') }}</th></tr></thead><tbody>@forelse($logs as $log)<tr><td>{{ $log->sync_type->value ?? $log->sync_type }}</td><td>{{ $log->status->value ?? $log->status }}</td><td>{{ $log->records_received }}</td><td>{{ $log->imported_count }}</td><td>{{ $log->duplicate_count }}</td><td>{{ $log->started_at?->format('d/m/Y H:i') }}</td></tr>@empty<tr><td colspan="6">{{ __('لا توجد سجلات.') }}</td></tr>@endforelse</tbody></table></div></div><x-pagination-controls :paginator="$logs" />
+
+@include('fingerprint.partials.lock-end')
 @endsection
