@@ -1,4 +1,4 @@
-@if(!empty($fpLocked))
+@if(filled(auth()->user()?->company_id))
 </div>
 <div class="feature-locked-overlay" role="status">
 <div class="feature-locked-card">
