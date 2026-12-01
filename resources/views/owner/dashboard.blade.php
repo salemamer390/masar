@@ -238,6 +238,28 @@
     <p class="muted small mt-2 mb-0">{{ __('الحسابات الحالية لا تتأثر بالتفعيل أو الإيقاف؛ التغيير يخص التسجيل الجديد فقط.') }}</p>
    </article>
 
+   @php
+    $fpLockOn = \App\Models\PlatformSetting::bool('fingerprint_lock', true);
+   @endphp
+   <article class="owner-card">
+    <header><h2><i class="bi bi-fingerprint"></i> {{ __('قفل صفحات البصمة') }}</h2></header>
+    <div class="invite-mode-state {{ $fpLockOn ? 'is-on' : 'is-off' }}">
+     <i class="bi {{ $fpLockOn ? 'bi-lock-fill' : 'bi-unlock-fill' }}"></i>
+     <div>
+      <strong>{{ $fpLockOn ? __('صفحات البصمة مقفلة') : __('صفحات البصمة تعمل') }}</strong>
+      <small>{{ $fpLockOn ? __('تظهر طبقة رمادية برسالة أن ربط أجهزة البصمة غير متاح لكل حسابات الشركات.') : __('لا توجد طبقة قفل. يستطيع مستخدمو الشركات استخدام أجهزة البصمة بشكل طبيعي.') }}</small>
+     </div>
+    </div>
+    <form method="POST" action="{{ route('owner.fingerprint-lock') }}" class="mt-3">
+     @csrf
+     <input type="hidden" name="fingerprint_lock" value="{{ $fpLockOn ? '0' : '1' }}">
+     <button class="btn {{ $fpLockOn ? 'btn-outline-danger' : 'btn-primary' }} full">
+      <i class="bi {{ $fpLockOn ? 'bi-unlock' : 'bi-lock' }}"></i>
+      {{ $fpLockOn ? __('إيقاف القفل') : __('تفعيل القفل') }}
+     </button>
+    </form>
+   </article>
+
    <article class="owner-card">
     <header><h2><i class="bi bi-people"></i> {{ __('عدد التسجيلات لكل كود شركة') }}</h2></header>
     <form method="POST" action="{{ route('owner.invites.settings') }}">
