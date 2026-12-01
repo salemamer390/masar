@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Invite;
+use App\Models\PlatformSetting;
 use App\Services\InviteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -40,6 +41,34 @@ class OwnerInviteController extends Controller
             ->with('toast', $enabled
                 ? __('تم تفعيل التسجيل بالدعوة فقط. لن يستطيع أحد إنشاء حساب بدون كود.')
                 : __('تم إرجاع التسجيل المفتوح. أي شخص يستطيع إنشاء حساب الآن.'));
+    }
+
+    public function updateFingerprintLock(Request $request)
+    {
+        $data = $request->validate([
+            'fingerprint_lock' => ['required', 'in:0,1'],
+        ]);
+
+        $locked = $data['fingerprint_lock'] === '1';
+        PlatformSetting::put('fingerprint_lock', $locked ? '1' : '0');
+
+        ActivityLog::record(
+            'fingerprint_lock_changed',
+            $locked
+                ? __('تم تفعيل قفل صفحات البصمة.')
+                : __('تم إيقاف قفل صفحات البصمة.'),
+            null,
+            null,
+            ['fingerprint_lock' => $locked ? '1' : '0'],
+            'invites'
+        );
+
+        return redirect()
+            ->route('owner.index')
+            ->with('open_owner_tab', 'invites')
+            ->with('toast', $locked
+                ? __('تم تفعيل قفل صفحات البصمة.')
+                : __('تم إيقاف القفل. صفحات البصمة تعمل بشكل طبيعي الآن.'));
     }
 
     public function updateSettings(Request $request, InviteService $invites)

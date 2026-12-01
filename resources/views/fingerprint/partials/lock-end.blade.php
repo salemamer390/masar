@@ -1,4 +1,4 @@
-@if(filled(auth()->user()?->company_id))
+@if((filled(auth()->user()?->company_id) && \App\Models\PlatformSetting::bool('fingerprint_lock', true)))
 </div>
 <div class="feature-locked-overlay" role="status">
 <div class="feature-locked-card">
