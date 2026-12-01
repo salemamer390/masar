@@ -1,6 +1,9 @@
 @extends('layouts.app')
 @section('title', __('الإعدادات'))
 @section('content')
+@php
+$helpTip = fn (?string $t) => filled($t) ? '<button type="button" class="help-tip" data-help="'.e($t).'" aria-label="'.e(__('شرح')).'" aria-haspopup="true">?</button>' : '';
+@endphp
 <div class="page-head"><div><h1>{{ __('الإعدادات') }}</h1><p>{{ __('إدارة قواعد الحساب وهياكل الرواتب من مكان واحد مع سجل تاريخي لكل تعديل.') }}</p></div><a class="btn btn-outline-primary" href="{{ route('salaries.index') }}"><i class="bi bi-cash-stack"></i> {{ __('هياكل الرواتب') }}</a></div>
 <div class="alert alert-warning mb-3"><i class="bi bi-shield-check ms-1"></i> {{ __('التعديلات تطبق على الحسابات الجديدة فقط. المسيرات المعتمدة أو المقفلة تحتفظ بلقطة مستقلة من قواعدها.') }}</div>
 <nav class="settings-tabs" aria-label="{{ __('أقسام الإعدادات') }}"><button type="button" class="settings-tab active" data-settings-tab="payrollRules"><i class="bi bi-cash-stack"></i> {{ __('قواعد الرواتب') }}</button><button type="button" class="settings-tab" data-settings-tab="operational"><i class="bi bi-clock-history"></i> {{ __('أوقات الدوام') }}</button><button type="button" class="settings-tab" data-settings-tab="attendancePenalties"><i class="bi bi-alarm"></i> {{ __('لائحة الجزاءات') }}</button><button type="button" class="settings-tab" data-settings-tab="holidays"><i class="bi bi-calendar-event"></i> {{ __('العطلات الرسمية') }}</button><button type="button" class="settings-tab" data-settings-tab="history"><i class="bi bi-clock-history"></i> {{ __('سجل التعديلات') }}</button><button type="button" class="settings-tab" data-settings-tab="leavePolicy"><i class="bi bi-calendar2-heart"></i> {{ __('إعدادات الإجازات') }}</button><button type="button" class="settings-tab" data-settings-tab="calcRules"><i class="bi bi-sliders"></i> {{ __('قواعد أساس الحساب') }}</button></nav>
@@ -25,11 +28,11 @@
 ['key'=>'general.allowance_rate','label'=>__('نسبة البدلات من الأساسي'),'unit'=>__('٪')],
 ['key'=>'general.proration_days','label'=>__('أيام الشهر لتسوية الراتب الجزئي'),'unit'=>__('يوم')]]]])
 <div class="settings-cards">
-@foreach($settingsCards as $settingsCard)<div class="settings-card"><div class="settings-card-head"><h3>{{ $settingsCard['title'] }}</h3><span>{{ $settingsCard['subtitle'] }}</span></div><div class="settings-card-grid">@foreach($settingsCard['fields'] as $field)<div class="settings-field"><label class="form-label">{{ $field['label'] }}</label><div class="input-group settings-unit"><input type="number" step="0.000001" min="0" name="settings[{{ $field['key'] }}]" value="{{ format_number(old('settings.'.$field['key'],$settings[$field['key']]->setting_value ?? '')) }}" class="form-control" required><span class="input-group-text">{{ $field['unit'] }}</span></div>@if(!empty($field['hint']))<small class="settings-hint">{{ $field['hint'] }}</small>@endif</div>@endforeach</div></div>@endforeach
-<div class="settings-card wide" data-allowances-card><div class="settings-card-head"><h3>{{ __('توزيع البدلات') }}</h3><span>{{ __('البدل الأخير يأخذ الباقي تلقائيًا ليكتمل المجموع 100%. التعيين أو ترك الخدمة خلال الشهر يقلل البدلات تلقائيًا بنسبة أيام العمل. فعّل «خصم نصيب الغياب» على البدل ليُخصم منه نصيب كل يوم غياب، أو أوقفه ليُصرف كاملًا مهما كان الغياب.') }}</span></div>
-<label class="allowance-toggle"><input type="hidden" name="allowances_enabled" value="0"><input type="checkbox" name="allowances_enabled" value="1" data-allowances-toggle @checked(old('allowances_enabled', $rules['allowances.enabled']->rule_value ?? '1') == '1')> <strong>{{ __('تفعيل البدلات في الحساب') }}</strong> <small class="settings-hint">{{ __('عند إلغاء التفعيل تُضم قيمة البدلات إلى الأساسي ويُحسب الراتب كله كأساسي دون تغيير إجمالي الراتب، وتتوقف خانات التوزيع عن التأثير.') }}</small></label>
+@foreach($settingsCards as $settingsCard)<div class="settings-card"><div class="settings-card-head"><h3>{{ $settingsCard['title'] }}</h3><span>{{ $settingsCard['subtitle'] }}</span></div><div class="settings-card-grid">@foreach($settingsCard['fields'] as $field)<div class="settings-field"><label class="form-label">{{ $field['label'] }}{!! $helpTip($field['hint'] ?? null) !!}</label><div class="input-group settings-unit"><input type="number" step="0.000001" min="0" name="settings[{{ $field['key'] }}]" value="{{ format_number(old('settings.'.$field['key'],$settings[$field['key']]->setting_value ?? '')) }}" class="form-control" required><span class="input-group-text">{{ $field['unit'] }}</span></div></div>@endforeach</div></div>@endforeach
+<div class="settings-card wide" data-allowances-card><div class="settings-card-head"><h3>{{ __('توزيع البدلات') }}{!! $helpTip(__('البدل الأخير يأخذ الباقي تلقائيًا ليكتمل المجموع 100%. التعيين أو ترك الخدمة خلال الشهر يقلل البدلات تلقائيًا بنسبة أيام العمل. فعّل «خصم نصيب الغياب» على البدل ليُخصم منه نصيب كل يوم غياب، أو أوقفه ليُصرف كاملًا مهما كان الغياب.')) !!}</h3></div>
+<label class="allowance-toggle"><input type="hidden" name="allowances_enabled" value="0"><input type="checkbox" name="allowances_enabled" value="1" data-allowances-toggle @checked(old('allowances_enabled', $rules['allowances.enabled']->rule_value ?? '1') == '1')> <strong>{{ __('تفعيل البدلات في الحساب') }}</strong>{!! $helpTip(__('عند إلغاء التفعيل تُضم قيمة البدلات إلى الأساسي ويُحسب الراتب كله كأساسي دون تغيير إجمالي الراتب، وتتوقف خانات التوزيع عن التأثير.')) !!}</label>
 @if(!($allowanceProrationReady ?? true))<div class="alert alert-warning py-2 mb-3" role="alert"><i class="bi bi-exclamation-triangle ms-1"></i> {{ __('اختيار «الحساب الجزئي» للبدلات يحتاج تحديث قاعدة البيانات أولًا: شغّل') }} <code dir="ltr">php artisan migrate</code> {{ __('ثم أعد تحميل الصفحة. النسب تحفظ كالمعتاد.') }}</div>@endif
-<div class="allowance-row">@foreach($allowances as $allowance)<div class="allowance-item"><label class="form-label">{{ __($allowance->allowance_name) }}</label><div class="input-group settings-unit"><input type="number" step="0.0001" min="0" max="100" name="allowances[{{ $allowance->allowance_key }}]" value="{{ format_number(old('allowances.'.$allowance->allowance_key,$allowance->percentage)) }}" class="form-control allowance-input {{ $loop->last ? 'allowance-auto' : '' }}" @if($loop->last) readonly tabindex="-1" @endif required><span class="input-group-text">{{ __('٪') }}</span></div>@if($allowanceProrationReady ?? true)<label class="allowance-prorate"><input type="hidden" name="allowance_prorated[{{ $allowance->allowance_key }}]" value="0"><input type="checkbox" name="allowance_prorated[{{ $allowance->allowance_key }}]" value="1" @checked(old('allowance_prorated.'.$allowance->allowance_key, $allowance->is_prorated ?? 1))> {{ __('خصم نصيب يوم الغياب') }}</label>@endif @if($loop->last)<small class="settings-hint">{{ __('يأخذ الباقي تلقائيًا من إجمالي البدلات.') }}</small>@endif</div>@endforeach</div>
+<div class="allowance-row">@foreach($allowances as $allowance)<div class="allowance-item"><label class="form-label">{{ __($allowance->allowance_name) }}</label><div class="input-group settings-unit"><input type="number" step="0.0001" min="0" max="100" name="allowances[{{ $allowance->allowance_key }}]" value="{{ format_number(old('allowances.'.$allowance->allowance_key,$allowance->percentage)) }}" class="form-control allowance-input {{ $loop->last ? 'allowance-auto' : '' }}" @if($loop->last) readonly tabindex="-1" @endif required><span class="input-group-text">{{ __('٪') }}</span></div>@if($allowanceProrationReady ?? true)<label class="allowance-prorate"><input type="hidden" name="allowance_prorated[{{ $allowance->allowance_key }}]" value="0"><input type="checkbox" name="allowance_prorated[{{ $allowance->allowance_key }}]" value="1" @checked(old('allowance_prorated.'.$allowance->allowance_key, $allowance->is_prorated ?? 1))> {{ __('خصم نصيب يوم الغياب') }}</label>@endif @if($loop->last){!! $helpTip(__('يأخذ الباقي تلقائيًا من إجمالي البدلات.')) !!}@endif</div>@endforeach</div>
 <div class="allowance-bar" aria-label="{{ __('توزيع نسب البدلات') }}">@foreach($allowances as $allowance)<div class="allowance-seg" data-allowance-seg="{{ $allowance->allowance_key }}"><span></span></div>@endforeach</div>
 <div class="allowance-legend">@foreach($allowances as $allowance)<span class="allowance-chip"><i></i>{{ __($allowance->allowance_name) }} <b data-allowance-chip="{{ $allowance->allowance_key }}"></b></span>@endforeach</div>
 </div>
@@ -39,11 +42,11 @@
 
 <form id="calcRules" class="settings-tab-pane" method="POST" action="{{ route('payroll.settings.rules') }}" data-track-dirty="true" hidden>@csrf @method('PUT')
 <div class="settings-effective"><div class="settings-effective-text"><strong><i class="bi bi-calendar2-check ms-1"></i> {{ __('التعديلات الجديدة تسري من التاريخ المحدد') }}</strong><span>{{ __('حدد التاريخ الذي تبدأ منه القواعد الجديدة.') }}</span></div><div class="settings-effective-field"><label class="form-label">{{ __('تاريخ السريان') }}</label><input type="date" name="effective_from" value="{{ now()->toDateString() }}" class="form-control" required></div></div>
-<div class="settings-cards"><div class="settings-card wide"><div class="settings-card-head"><h3>{{ __('قواعد أساس الحساب') }}</h3><span>{{ __('اختر الأساس الذي يُحسب عليه كل بند: الأساسي (Basic) أو الإجمالي (Gross)، بما فيها أساس خصم الغياب. تسري على موظفي شركتك فقط، وتُعاد حسابات هياكل الرواتب فور الحفظ.') }}</span></div><div class="settings-card-grid two">
+<div class="settings-cards"><div class="settings-card wide"><div class="settings-card-head"><h3>{{ __('قواعد أساس الحساب') }}{!! $helpTip(__('اختر الأساس الذي يُحسب عليه كل بند: الأساسي (Basic) أو الإجمالي (Gross)، بما فيها أساس خصم الغياب. تسري على موظفي شركتك فقط، وتُعاد حسابات هياكل الرواتب فور الحفظ.')) !!}</h3></div><div class="settings-card-grid two">
 @foreach(['insurance_basis'=>['insurance.automatic_calculation_basis',__('أساس الأجر التأميني التلقائي')],'overtime_basis'=>['overtime.calculation_basis',__('أساس أجر ساعة الإضافي وأجر يوم الراحة والعطلات')],'penalty_basis'=>['penalty.calculation_basis',__('أساس خصم الجزاءات')]] as $ruleField=>$ruleMeta)
-<div class="settings-field"><label class="form-label">{{ $ruleMeta[1] }}</label><select name="rules[{{ $ruleField }}]" class="form-select" required>@foreach(['Basic'=>__('الأساسي (Basic)'),'Gross'=>__('الإجمالي (Gross)')] as $ruleValue=>$ruleText)<option value="{{ $ruleValue }}" @selected(($rules[$ruleMeta[0]]->rule_value ?? null) === $ruleValue)>{{ $ruleText }}</option>@endforeach</select><small class="settings-hint">{{ $rules[$ruleMeta[0]]->description ?? '' }}</small></div>
+<div class="settings-field"><label class="form-label">{{ $ruleMeta[1] }}{!! $helpTip($rules[$ruleMeta[0]]->description ?? '') !!}</label><select name="rules[{{ $ruleField }}]" class="form-select" required>@foreach(['Basic'=>__('الأساسي (Basic)'),'Gross'=>__('الإجمالي (Gross)')] as $ruleValue=>$ruleText)<option value="{{ $ruleValue }}" @selected(($rules[$ruleMeta[0]]->rule_value ?? null) === $ruleValue)>{{ $ruleText }}</option>@endforeach</select></div>
 @endforeach
-<div class="settings-field"><label class="form-label">{{ __('أساس خصم الغياب') }}</label><select name="rules[absence_basis]" class="form-select" required>@foreach(['Basic'=>__('الأساسي (Basic)'),'Gross'=>__('الإجمالي (Gross)')] as $ruleValue=>$ruleText)<option value="{{ $ruleValue }}" @selected(($rules['absence.calculation_basis']->rule_value ?? null) === $ruleValue)>{{ $ruleText }}</option>@endforeach</select><small class="settings-hint">{{ __('الأساسي: خصم اليوم = الأساسي ÷ مقسوم الغياب اليومي، ويُخصم نصيب اليوم من كل بدل مفعّل عليه «خصم نصيب يوم الغياب» في توزيع البدلات. الإجمالي: خصم اليوم = الإجمالي ÷ مقسوم الغياب اليومي ويشمل نصيب كل البدلات، فلا تُخصم البدلات مرة ثانية.') }}</small></div>
+<div class="settings-field"><label class="form-label">{{ __('أساس خصم الغياب') }}{!! $helpTip(__('الأساسي: خصم اليوم = الأساسي ÷ مقسوم الغياب اليومي، ويُخصم نصيب اليوم من كل بدل مفعّل عليه «خصم نصيب يوم الغياب» في توزيع البدلات. الإجمالي: خصم اليوم = الإجمالي ÷ مقسوم الغياب اليومي ويشمل نصيب كل البدلات، فلا تُخصم البدلات مرة ثانية.')) !!}</label><select name="rules[absence_basis]" class="form-select" required>@foreach(['Basic'=>__('الأساسي (Basic)'),'Gross'=>__('الإجمالي (Gross)')] as $ruleValue=>$ruleText)<option value="{{ $ruleValue }}" @selected(($rules['absence.calculation_basis']->rule_value ?? null) === $ruleValue)>{{ $ruleText }}</option>@endforeach</select></div>
 @foreach(array_filter(explode(',', (string) ($rules['absence.deducted_allowances']->rule_value ?? ''))) as $keptAllowance)<input type="hidden" name="absence_deducted_allowances[]" value="{{ $keptAllowance }}">@endforeach
 </div></div></div>
 <div class="settings-save-bar" data-save-bar hidden><span class="settings-save-text">{{ __('تعديلات غير محفوظة:') }} <b data-dirty-count>0</b></span><span class="settings-save-actions"><button type="button" class="btn btn-outline-light" data-revert>{{ __('تراجع') }}</button><button type="button" class="btn btn-primary" data-save><i class="bi bi-save"></i> {{ __('حفظ التعديلات') }}</button></span></div>
@@ -65,51 +68,51 @@
   $lvMandated = ['annual', 'casual', 'sick', 'exams', 'newborn', 'pilgrimage', 'maternity', 'childcare'];
 
   // حقل رقمي بنفس ترميز التصميم: input-group + وحدة + مساحة تلميح.
-  $lvN = function (string $card, string $key, string $label, $law, string $dir, string $unit, ?string $name = null, $value = null, ?string $note = null, ?array $scale = null) use ($lvNum) {
+  $lvN = function (string $card, string $key, string $label, $law, string $dir, string $unit, ?string $name = null, $value = null, ?string $note = null, ?array $scale = null) use ($lvNum, $helpTip) {
       $id = $card.'-'.$key;
       $disabled = $name === null;
       $v = $lvNum($value ?? $law);
       if ($disabled) {
           return '<div class="col-md-6"><div class="lbl">'.e(__($label)).'</div>'
               .'<div class="law-ref-static"><span class="law-ref-value">'.e($v).' '.e(__($unit)).'</span><span class="law-ref-tag">'.e(__('يُدار من تبويب أوقات الدوام')).'</span></div>'
-              .'<div class="hint-wrap" id="h-'.e($id).'">'.($note ? '<span class="hint note-op">'.e(__($note)).'</span>' : '').'</div></div>';
+              .'<div class="hint-wrap" id="h-'.e($id).'"></div></div>';
       }
-      $h = '<div class="col-md-6"><div class="lbl">'.e(__($label)).'</div><div class="input-group input-group-sm">'
+      $h = '<div class="col-md-6"><div class="lbl">'.e(__($label)).($note ? $helpTip(__($note)) : '').'</div><div class="input-group input-group-sm">'
           .'<input type="number" min="0" step="any" class="form-control" id="'.e($id).'"'
           .($name && !$scale ? ' name="'.e(__($name)).'"' : '')
           .' value="'.e($v).'" data-lp-ctl data-t="n" data-law="'.e((string) $law).'" data-dir="'.e($dir).'" data-unit="'.e(__($unit)).'"'
           .($scale ? ' data-scale-op="'.e($scale['op']).'" data-scale-factor="'.e((string) $scale['factor']).'" data-scale-target="'.e($scale['target']).'"' : '')
           .($disabled ? ' disabled' : '').'>'
           .'<span class="input-group-text">'.e(__($unit)).'</span></div>'
-          .'<div class="hint-wrap" id="h-'.e($id).'">'.($note ? '<span class="hint note-op">'.e(__($note)).'</span>' : '').'</div></div>';
+          .'<div class="hint-wrap" id="h-'.e($id).'"></div></div>';
       if ($name && $scale) $h .= '<input type="hidden" id="'.e($scale['target']).'" name="'.e(__($name)).'" value="'.e($lvNum($scale['op'] === 'div' ? ($value ?? $law) / $scale['factor'] : ($value ?? $law) * $scale['factor'])).'">';
       return $h;
   };
   // مفتاح تبديل بنفس ترميز التصميم.
-  $lvS = function (string $card, string $key, string $label, bool $law, bool $strict, ?string $name = null, ?bool $value = null, ?string $note = null) {
+  $lvS = function (string $card, string $key, string $label, bool $law, bool $strict, ?string $name = null, ?bool $value = null, ?string $note = null) use ($helpTip) {
       $id = $card.'-'.$key;
       $disabled = $name === null;
       $on = $value ?? $law;
       if ($disabled) {
           return '<div class="col-md-6"><div class="lbl">'.e(__($label)).'</div>'
               .'<div class="law-ref-static"><span class="law-ref-value">'.($on ? __('نعم') : __('لا')).'</span><span class="law-ref-tag">'.e(__('يُدار من تبويب أوقات الدوام')).'</span></div>'
-              .'<div class="hint-wrap" id="h-'.e($id).'">'.($note ? '<span class="hint note-op">'.e(__($note)).'</span>' : '').'</div></div>';
+              .'<div class="hint-wrap" id="h-'.e($id).'"></div></div>';
       }
       return '<div class="col-md-6"><div class="form-check form-switch">'
           .($name ? '<input type="hidden" name="'.e(__($name)).'" value="0">' : '')
           .'<input class="form-check-input" type="checkbox" id="'.e($id).'"'.($name ? ' name="'.e(__($name)).'" value="1"' : '').($on ? ' checked' : '')
           .' data-lp-ctl data-t="s" data-law="'.($law ? '1' : '0').'"'.($strict ? ' data-strict="1"' : '').($disabled ? ' disabled' : '').'>'
-          .'<label class="form-check-label" for="'.e($id).'">'.e(__($label)).'</label></div>'
-          .'<div class="hint-wrap" id="h-'.e($id).'">'.($note ? '<span class="hint note-op">'.e(__($note)).'</span>' : '').'</div></div>';
+          .'<label class="form-check-label" for="'.e($id).'">'.e(__($label)).'</label>'.($note ? $helpTip(__($note)) : '').'</div>'
+          .'<div class="hint-wrap" id="h-'.e($id).'"></div></div>';
   };
   // قائمة منسدلة بنفس ترميز التصميم.
-  $lvSel = function (string $card, string $key, string $label, string $law, array $opts, ?string $name = null, ?string $value = null, ?string $note = null) {
+  $lvSel = function (string $card, string $key, string $label, string $law, array $opts, ?string $name = null, ?string $value = null, ?string $note = null) use ($helpTip) {
       $id = $card.'-'.$key;
       $v = $value ?? $law;
-      $h = '<div class="col-md-6"><div class="lbl">'.e(__($label)).'</div><select class="form-select form-select-sm" id="'.e($id).'"'.($name ? ' name="'.e(__($name)).'"' : ' disabled')
+      $h = '<div class="col-md-6"><div class="lbl">'.e(__($label)).($note ? $helpTip(__($note)) : '').'</div><select class="form-select form-select-sm" id="'.e($id).'"'.($name ? ' name="'.e(__($name)).'"' : ' disabled')
           .' data-lp-ctl data-t="sel" data-law="'.e($law).'">';
       foreach ($opts as $ov => $ol) $h .= '<option value="'.e($ov).'"'.($ov === $v ? ' selected' : '').'>'.e(__($ol)).'</option>';
-      $h .= '</select><div class="hint-wrap" id="h-'.e($id).'">'.($note ? '<span class="hint note-op">'.e(__($note)).'</span>' : '').'</div></div>';
+      $h .= '</select><div class="hint-wrap" id="h-'.e($id).'"></div></div>';
       return $h;
   };
   // رأس بطاقة: الاسم + المادة + مفتاح التفعيل + زر «القانون»، بنفس ترتيب التصميم.
@@ -550,7 +553,7 @@
                 <div class="settings-field"><label class="form-label">{{ __('نهاية فترة المسير (يوم الشهر)') }}</label><div class="input-group settings-unit"><input type="number" name="payroll_period_end_day" class="form-control" min="1" max="31" value="{{ old('payroll_period_end_day', $operationalSettings['payroll_period_end_day'] ?? 30) }}" required><span class="input-group-text">{{ __('يوم') }}</span></div><small class="settings-hint" data-cycle-date="end">{{ __('وتنتهي في') }} <bdi dir="ltr" class="fw-bold">{{ $cyclePeriod['end']->format('d/m/Y') }}</bdi></small></div>
                 <div class="settings-field"><label class="form-label">{{ __('أيام تصحيح الحضور بعد نهاية الفترة') }}</label><div class="input-group settings-unit"><input type="number" min="0" name="attendance_correction_days" class="form-control" value="{{ old('attendance_correction_days', $operationalSettings['attendance_correction_days'] ?? config('attendance.archive_grace_days', 3)) }}"><span class="input-group-text">{{ __('يوم') }}</span></div><small class="settings-hint">{{ __('بعد آخر يوم من هذه الأيام تتقفل الفترة وتتحفظ في «الشهور السابقة».') }}</small></div>
             </div></div>
-            <div class="settings-card"><div class="settings-card-head"><h3>{{ __('الإجازة بدون أجر وأيام الراحة') }}</h3><span>{{ __('خصم الإجازة بدون أجر والأيام التي لا يُحتسب فيها دوام اعتيادي.') }}</span></div><div class="settings-card-grid">
+            <div class="settings-card"><div class="settings-card-head"><h3>{{ __('الإجازة بدون أجر وأيام الراحة') }}{!! $helpTip(__('خصم الإجازة بدون أجر والأيام التي لا يُحتسب فيها دوام اعتيادي.')) !!}</h3></div><div class="settings-card-grid">
                 <div class="settings-field"><label class="form-label">{{ __('خصم الإجازة بدون أجر من الراتب') }}</label><select name="unpaid_leave_as_deduction" class="form-select"><option value="1" @selected(($operationalSettings['unpaid_leave_as_deduction'] ?? '1') == '1')>{{ __('نعم') }}</option><option value="0" @selected(($operationalSettings['unpaid_leave_as_deduction'] ?? '1') == '0')>{{ __('لا') }}</option></select></div>
                 <div class="settings-field span-all"><label class="form-label">{{ __('أيام الراحة الأسبوعية') }}</label><input type="hidden" name="weekly_rest_pattern" id="weekly-rest-pattern" value="{{ $restPattern }}"><div class="operational-week">@foreach([__('الإثنين'),__('الثلاثاء'),__('الأربعاء'),__('الخميس'),__('الجمعة'),__('السبت'),__('الأحد')] as $dayIndex => $dayName)<label><input type="checkbox" class="weekly-rest-toggle" data-index="{{ $dayIndex }}" @checked(($restPattern[$dayIndex] ?? '0') === '1')>{{ $dayName }}</label>@endforeach</div><small class="settings-hint">{{ __('حدد الأيام التي لا يُحتسب فيها دوام اعتيادي.') }}</small></div>
             </div></div>
@@ -588,7 +591,7 @@
 }, $apTiers))
 <div class="settings-cards">
 <div class="settings-card wide">
-<div class="settings-card-head"><h3>{{ __('لائحة الجزاءات') }}</h3><span>{{ __('جزاءات التأخير والخروج المبكر. تُطبق على الحسابات الجديدة فقط، والمسيرات المعتمدة أو المقفلة لا تتغير.') }}</span></div>
+<div class="settings-card-head"><h3>{{ __('لائحة الجزاءات') }}{!! $helpTip(implode("\n", [__('جزاءات التأخير والخروج المبكر. تُطبق على الحسابات الجديدة فقط، والمسيرات المعتمدة أو المقفلة لا تتغير.'), __('القيمة 0 تعني إنذارًا مسجلًا بدون خصم.'), __('اليوم يُحسب من الأساسي، والدقيقة من الأساسي بنفس أساس الساعة: 480 دقيقة جزاء = يوم جزاء.'), __('أيام الجزاء خاضعة لسقف أيام الجزاءات الشهري.'), __('في اليوم الواحد يُخصم جزاء التأخير وجزاء الخروج المبكر معًا.'), __('يُخصم أجر الوقت الضائع دائمًا من الإجمالي في سطر مستقل، ولا يدخل في سقف الجزاءات.'), __('الجزاء اليدوي في صفحة الجزاءات مستقل ولا يُلغي الجزاء التلقائي.')])) !!}</h3></div>
 @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
 <div class="ap-status">
 <div class="settings-field">
@@ -602,7 +605,7 @@
 </div>
 </div>
 <div class="settings-card wide">
-<div class="settings-card-head"><h3>{{ __('شرائح الجزاء') }}</h3><span>{{ __('الجزاء حسب دقائق المخالفة وتكرارها طوال مدة عمل الموظف بالشركة. عدّاد مستقل لكل شريحة، وبعد آخر مرة معرّفة يتكرر نفس الجزاء.') }}</span></div>
+<div class="settings-card-head"><h3>{{ __('شرائح الجزاء') }}{!! $helpTip(__('الجزاء حسب دقائق المخالفة وتكرارها طوال مدة عمل الموظف بالشركة. عدّاد مستقل لكل شريحة، وبعد آخر مرة معرّفة يتكرر نفس الجزاء.')) !!}</h3></div>
 <div class="alert alert-warning mt-1 mb-2">{{ __('الدقائق خارج الشرائح المعرّفة لا يُخصم عنها جزاء تلقائي (ويظل أجر الوقت الضائع محسوبًا دائمًا). أضف شريحة لتغطيتها.') }}</div>
 @foreach(['late', 'early_leave'] as $apKind)
 @php($apKindCount = array_sum(array_map('count', $apGroups[$apKind])))
@@ -654,16 +657,8 @@
 <div class="ap-empty" data-ap-empty @if($apKindCount > 0) hidden @endif>{{ __('لا توجد شرائح معرّفة. أضف شريحة لتغطية هذه المخالفة.') }}</div>
 </div>
 @endforeach
-<ul class="ap-legend">
-<li>{{ __('القيمة 0 تعني إنذارًا مسجلًا بدون خصم.') }}</li>
-<li>{{ __('اليوم يُحسب من الأساسي، والدقيقة من الأساسي بنفس أساس الساعة: 480 دقيقة جزاء = يوم جزاء.') }}</li>
-<li>{{ __('أيام الجزاء خاضعة لسقف أيام الجزاءات الشهري.') }}</li>
-<li>{{ __('في اليوم الواحد يُخصم جزاء التأخير وجزاء الخروج المبكر معًا.') }}</li>
-<li>{{ __('يُخصم أجر الوقت الضائع دائمًا من الإجمالي في سطر مستقل، ولا يدخل في سقف الجزاءات.') }}</li>
-<li>{{ __('الجزاء اليدوي في صفحة الجزاءات مستقل ولا يُلغي الجزاء التلقائي.') }}</li>
-</ul>
-<div class="d-flex gap-2 flex-wrap mt-2"><button type="button" class="btn btn-outline-primary" data-ap-add="late"><i class="bi bi-plus-lg"></i> {{ __('إضافة شريحة تأخير') }}</button><button type="button" class="btn btn-outline-primary" data-ap-add="early_leave"><i class="bi bi-plus-lg"></i> {{ __('إضافة شريحة انصراف مبكر') }}</button><button type="button" class="btn btn-outline-secondary" id="apRestoreSuggested"><i class="bi bi-arrow-counterclockwise"></i> {{ __('استعادة الاقتراح المبدئي') }}</button></div>
-<small class="settings-hint d-block mt-1">{{ __('«استعادة الاقتراح المبدئي» تملأ الجدول بالقيم المقترحة فقط، ولا تُحفظ التغييرات إلا بضغط «حفظ اللائحة».') }}</small>
+<div class="d-flex gap-2 flex-wrap mt-2"><button type="button" class="btn btn-outline-primary" data-ap-add="late"><i class="bi bi-plus-lg"></i> {{ __('إضافة شريحة تأخير') }}</button><button type="button" class="btn btn-outline-primary" data-ap-add="early_leave"><i class="bi bi-plus-lg"></i> {{ __('إضافة شريحة انصراف مبكر') }}</button><button type="button" class="btn btn-outline-secondary" id="apRestoreSuggested"><i class="bi bi-arrow-counterclockwise"></i> {{ __('استعادة الاقتراح المبدئي') }}</button>{!! $helpTip(__('«استعادة الاقتراح المبدئي» تملأ الجدول بالقيم المقترحة فقط، ولا تُحفظ التغييرات إلا بضغط «حفظ اللائحة».')) !!}</div>
+
 </div>
 </div>
 <div class="settings-save-bar" data-save-bar hidden><span class="settings-save-text">{{ __('تعديلات غير محفوظة:') }} <b data-dirty-count>0</b></span><span class="settings-save-actions"><button type="button" class="btn btn-outline-light" data-revert>{{ __('تراجع') }}</button><button type="button" class="btn btn-primary" data-save><i class="bi bi-save"></i> {{ __('حفظ اللائحة') }}</button></span></div>
@@ -702,7 +697,7 @@ if(pill&&sw)sw.addEventListener('change',()=>{pill.textContent=sw.checked?window
 })();</script>@endpush
 <div id="holidays" class="settings-tab-pane" hidden>
     <div class="settings-cards">
-    <div class="settings-card wide"><div class="settings-card-head"><h3>{{ __('إضافة عطلة رسمية') }}</h3><span>{{ __('تُستبعد تلقائيًا من احتساب أيام العمل وفق إعدادات النظام.') }}</span></div>
+    <div class="settings-card wide"><div class="settings-card-head"><h3>{{ __('إضافة عطلة رسمية') }}{!! $helpTip(__('تُستبعد تلقائيًا من احتساب أيام العمل وفق إعدادات النظام.')) !!}</h3></div>
     <div class="holiday-variable-list"><strong class="d-block mb-2">{{ __('العطلات التي يحدد تاريخها سنويًا بقرار رسمي') }}</strong><div class="d-flex flex-wrap gap-2">@foreach([__('عيد الفطر المبارك'),__('شم النسيم'),__('وقفة عرفات'),__('عيد الأضحى المبارك (اليوم الأول)'),__('عيد الأضحى المبارك (اليوم الثاني)'),__('عيد الأضحى المبارك (اليوم الثالث)'),__('رأس السنة الهجرية'),__('المولد النبوي الشريف')] as $variableHoliday)<button type="button" class="btn btn-sm btn-outline-secondary holiday-template" data-name="{{ $variableHoliday }}">{{ $variableHoliday }} <i class="bi bi-plus-lg"></i></button>@endforeach</div><small class="settings-hint d-block mt-2">{{ __('اختر العطلة لتعبئة اسمها، ثم حدّد تاريخها الرسمي المعتمد وأضفها للقائمة.') }}</small></div>
     <form method="POST" action="{{ route('payroll.settings.holidays.store') }}" class="row g-3 mt-1 align-items-end">
         @csrf
@@ -733,6 +728,8 @@ if(pill&&sw)sw.addEventListener('change',()=>{pill.textContent=sw.checked?window
 <link rel="stylesheet" href="{{ asset('css/pages/payroll-settings-01.css') }}?v={{ filemtime(public_path('css/pages/payroll-settings-01.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/pages/payroll-settings-02.css') }}?v={{ filemtime(public_path('css/pages/payroll-settings-02.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/pages/payroll-settings-03.css') }}?v={{ filemtime(public_path('css/pages/payroll-settings-03.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/pages/help-tip.css') }}?v={{ filemtime(public_path('css/pages/help-tip.css')) }}">
+<script src="{{ asset('js/help-tip.js') }}?v={{ filemtime(public_path('js/help-tip.js')) }}" defer></script>
 @endpush
 @push('scripts')<script>document.querySelectorAll('.holiday-row').forEach(row=>{const deleteForm=row.querySelector('form[action*="/settings/holidays/"]');if(!deleteForm)return;const button=document.createElement('button');button.type='button';button.className='btn btn-sm btn-outline-primary';button.innerHTML=window.masarStaticHtml('<i class="bi bi-pencil-square"></i> تعديل');button.addEventListener('click',()=>{const dateText=row.querySelector('small')?.textContent.trim()||'';const parts=dateText.split('/');document.getElementById('editHolidayDate').value=parts.length===3?`${parts[2]}-${parts[1]}-${parts[0]}`:'';document.getElementById('editHolidayName').value=row.querySelector('strong')?.textContent.trim()||'';document.getElementById('editHolidayForm').action=deleteForm.action;bootstrap.Modal.getOrCreateInstance(document.getElementById('editHolidayModal')).show()});deleteForm.parentElement.classList.add('d-flex','gap-2');deleteForm.parentElement.insertBefore(button,deleteForm)});const cleanNumber=value=>{const number=Number(value);return Number.isFinite(number)?String(number):''};const allowanceInputs=[...document.querySelectorAll('.allowance-input')];const autoAllowanceInput=document.querySelector('.allowance-input.allowance-auto');const allowanceKeyOf=input=>(input.name.match(/allowances\[(.+?)\]/)||[])[1]||'';const updateAllowanceTotal=()=>{const others=allowanceInputs.filter(input=>input!==autoAllowanceInput).reduce((sum,input)=>sum+(parseFloat(input.value)||0),0);if(autoAllowanceInput)autoAllowanceInput.value=cleanNumber(Math.max(0,Math.round((100-others)*10000)/10000));allowanceInputs.forEach(input=>{const key=allowanceKeyOf(input);if(!key)return;const pct=Math.max(0,parseFloat(input.value)||0);const text=cleanNumber(Math.round(pct*100)/100)+window.masarT('٪');const seg=document.querySelector(`[data-allowance-seg="${key}"]`);if(seg){seg.style.width=pct+'%';const label=seg.querySelector('span');if(label)label.textContent=pct>=7?text:'';}const chip=document.querySelector(`[data-allowance-chip="${key}"]`);if(chip)chip.textContent=text;})};allowanceInputs.forEach(input=>input.addEventListener('input',updateAllowanceTotal));updateAllowanceTotal();const allowancesToggle=document.querySelector('[data-allowances-toggle]');const allowancesCard=document.querySelector('[data-allowances-card]');const syncAllowancesToggle=()=>{if(!allowancesToggle||!allowancesCard)return;allowancesCard.classList.toggle('allowances-off',!allowancesToggle.checked)};allowancesToggle?.addEventListener('change',syncAllowancesToggle);syncAllowancesToggle();const restField=document.getElementById('weekly-rest-pattern');const restToggles=[...document.querySelectorAll('.weekly-rest-toggle')];const syncRestPattern=()=>{if(!restField)return;const chars=Array(7).fill('0');restToggles.forEach(toggle=>{chars[Number(toggle.dataset.index)]=toggle.checked?'1':'0'});restField.value=chars.join('')};restToggles.forEach(toggle=>toggle.addEventListener('change',syncRestPattern));syncRestPattern();document.getElementById('payrollRules')?.addEventListener('masar:resync',updateAllowanceTotal);document.getElementById('operationalForm')?.addEventListener('masar:resync',syncRestPattern);</script>@endpush
 @push('scripts')
