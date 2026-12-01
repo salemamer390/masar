@@ -1,5 +1,5 @@
 @php
-$fpLocked = filled(auth()->user()?->company?->invited_by_invite_id);
+$fpLocked = filled(auth()->user()?->company_id);
 @endphp
 @if($fpLocked)
 <link rel="stylesheet" href="{{ asset('css/pages/feature-locked.css') }}?v={{ filemtime(public_path('css/pages/feature-locked.css')) }}">
