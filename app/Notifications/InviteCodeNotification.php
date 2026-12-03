@@ -25,6 +25,7 @@ class InviteCodeNotification extends Notification
     {
         return (new MailMessage)
             ->subject('كود دعوتك لتسجيل شركتك في ODIR HR')
+            ->salutation('فريق ODIR HR')
             ->greeting('أهلاً '.$this->name)
             ->line('وصلنا طلبك، وده كود الدعوة الخاص بيك:')
             ->line('**'.$this->code.'**')

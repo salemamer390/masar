@@ -207,6 +207,7 @@ class OwnerInviteController extends Controller
         );
 
         $emailed = false;
+        config(['app.name' => 'ODIR HR']);
         try {
             Notification::route('mail', $inviteRequest->email)->notify(new InviteCodeNotification(
                 $inviteRequest->name,
