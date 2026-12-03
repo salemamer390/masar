@@ -35,7 +35,7 @@ body.invite-modal-open{overflow:hidden}
     <div class="invite-modal-done" id="inviteAskDone" hidden>
       <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
       <p id="inviteAskDoneText"></p>
-      <button type="button" class="btn full" id="inviteAskOk">{{ __('تمام') }}</button>
+      <button type="button" class="btn full" id="inviteAskOk">{{ __('إغلاق') }}</button>
     </div>
   </div>
 </div>
