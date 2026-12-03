@@ -9,6 +9,8 @@ use App\Models\PlatformSetting;
 use App\Services\InviteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
+use App\Notifications\InviteCodeNotification;
 
 /**
  * Owner controls for invite-only signup: the on/off switch, the default
@@ -204,11 +206,22 @@ class OwnerInviteController extends Controller
             'invites'
         );
 
+        $emailed = false;
+        try {
+            Notification::route('mail', $inviteRequest->email)->notify(new InviteCodeNotification(
+                $inviteRequest->name,
+                $invite->code,
+                Carbon::now()->addDays(7)->format('d/m/Y')
+            ));
+            $emailed = true;
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return redirect()->route('owner.index')->with('open_owner_tab', 'invites')
-            ->with('toast', __('اتعمل كود الدعوة :code. ابعتهوله على :email.', [
-                'code' => $invite->code,
-                'email' => $inviteRequest->email,
-            ]));
+            ->with('toast', $emailed
+                ? __('اتعمل كود الدعوة :code واتبعت على :email.', ['code' => $invite->code, 'email' => $inviteRequest->email])
+                : __('اتعمل كود الدعوة :code لكن الإيميل مااتبعتش. انسخه وابعته على :email.', ['code' => $invite->code, 'email' => $inviteRequest->email]));
     }
 
     public function closeInviteRequest(InviteRequest $inviteRequest)
