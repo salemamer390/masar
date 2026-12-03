@@ -75,6 +75,19 @@ class OwnerDashboardController extends Controller
             : collect();
         $inviteActiveCount = $inviteRows->filter(fn ($invite) => $invite->isUsable())->count();
 
+        // طلبات الدعوة اللي جاية من زر «اطلب دعوة الآن» في صفحة التسجيل.
+        // محمية زي جدول الدعوات عشان اللوحة تفتح قبل تنفيذ تحديث قاعدة البيانات.
+        $inviteRequests = \Illuminate\Support\Facades\Schema::hasTable('invite_requests')
+            ? \App\Models\InviteRequest::with('invite')
+                ->orderByRaw("CASE WHEN status = 'new' THEN 0 WHEN status = 'invited' THEN 1 ELSE 2 END")
+                ->latest('id')
+                ->limit(200)
+                ->get()
+            : collect();
+        $pendingInviteRequests = $inviteRequests
+            ->where('status', \App\Models\InviteRequest::STATUS_NEW)
+            ->count();
+
         $companyDetails = $this->companyDetails($companies, $latestSubscriptions, $renewalRequests);
         $pendingErasureFiles = app(CompanyErasureService::class)->pendingManifestCount();
 
@@ -94,7 +107,8 @@ class OwnerDashboardController extends Controller
             'pendingRenewals', 'approvedRevenue', 'companiesByPlan',
             'totalEmployees', 'totalUsers', 'dataStats', 'subscriptionActivity',
             'databaseUpdateStatus', 'companyDetails', 'pendingErasureFiles',
-            'inviteOnly', 'inviteDefaultQuota', 'inviteRows', 'inviteActiveCount'
+            'inviteOnly', 'inviteDefaultQuota', 'inviteRows', 'inviteActiveCount',
+            'inviteRequests', 'pendingInviteRequests'
         ));
     }
 

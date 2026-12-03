@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Invite;
+use App\Models\InviteRequest;
 use App\Models\PlatformSetting;
 use App\Services\InviteService;
 use Illuminate\Http\Request;
@@ -163,5 +164,93 @@ class OwnerInviteController extends Controller
 
         return redirect()->route('owner.index')->with('open_owner_tab', 'invites')
             ->with('toast', __('تم إلغاء كود الدعوة.'));
+    }
+
+    /**
+     * طلب دعوة من صفحة التسجيل: إنشاء كود لصاحب الطلب.
+     * الكود بيظهر في الجدول بنسخ سريع، وصاحب الطلب بيتعلّم «تم إرسال الدعوة».
+     */
+    public function sendInviteRequest(Request $request, InviteRequest $inviteRequest, InviteService $invites)
+    {
+        if (! $invites->tableReady()) {
+            return redirect()->route('owner.index')->with('open_owner_tab', 'invites')
+                ->with('toast', __('نفّذ تحديث قاعدة البيانات الخاص بالدعوات أولًا.'));
+        }
+
+        if ($inviteRequest->status === InviteRequest::STATUS_INVITED && $inviteRequest->invite) {
+            return redirect()->route('owner.index')->with('open_owner_tab', 'invites')
+                ->with('toast', __('الدعوة اتعملت بالفعل للطلب ده.'));
+        }
+
+        $invite = $invites->createForPlatform(auth('owner')->user(), [
+            'note' => __('طلب دعوة: :name', ['name' => $inviteRequest->name]),
+            'email' => $inviteRequest->email,
+            'max_uses' => 1,
+            'expires_at' => Carbon::now()->addDays(7),
+        ]);
+
+        $inviteRequest->forceFill([
+            'status' => InviteRequest::STATUS_INVITED,
+            'invite_id' => $invite->id,
+            'handled_at' => now(),
+        ])->save();
+
+        ActivityLog::record(
+            'invite_request_invited',
+            __('أنشأ كود دعوة لطلب :name.', ['name' => $inviteRequest->name]),
+            $inviteRequest,
+            null,
+            ['code' => $invite->code, 'email' => $inviteRequest->email],
+            'invites'
+        );
+
+        return redirect()->route('owner.index')->with('open_owner_tab', 'invites')
+            ->with('toast', __('اتعمل كود الدعوة :code. ابعتهوله على :email.', [
+                'code' => $invite->code,
+                'email' => $inviteRequest->email,
+            ]));
+    }
+
+    public function closeInviteRequest(InviteRequest $inviteRequest)
+    {
+        if ($inviteRequest->status === InviteRequest::STATUS_CLOSED) {
+            return redirect()->route('owner.index')->with('open_owner_tab', 'invites')
+                ->with('toast', __('الطلب مغلق بالفعل.'));
+        }
+
+        $inviteRequest->forceFill([
+            'status' => InviteRequest::STATUS_CLOSED,
+            'handled_at' => now(),
+        ])->save();
+
+        ActivityLog::record(
+            'invite_request_closed',
+            __('أغلق طلب دعوة: :name', ['name' => $inviteRequest->name]),
+            $inviteRequest,
+            ['status' => InviteRequest::STATUS_INVITED],
+            ['status' => InviteRequest::STATUS_CLOSED],
+            'invites'
+        );
+
+        return redirect()->route('owner.index')->with('open_owner_tab', 'invites')
+            ->with('toast', __('تم إغلاق طلب الدعوة.'));
+    }
+
+    public function destroyInviteRequest(InviteRequest $inviteRequest)
+    {
+        $name = $inviteRequest->name;
+        $inviteRequest->delete();
+
+        ActivityLog::record(
+            'invite_request_deleted',
+            __('حذف طلب دعوة: :name', ['name' => $name]),
+            null,
+            null,
+            null,
+            'invites'
+        );
+
+        return redirect()->route('owner.index')->with('open_owner_tab', 'invites')
+            ->with('toast', __('تم حذف طلب الدعوة.'));
     }
 }

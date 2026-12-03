@@ -17,7 +17,7 @@
  <div class="owner-tabs" role="tablist">
   <button class="owner-tab active" data-tab="overview"><i class="bi bi-grid-1x2"></i> {{ __('نظرة عامة') }}</button>
   <button class="owner-tab" data-tab="companies"><i class="bi bi-buildings"></i> {{ __('الشركات') }} <b>{{$companies->count()}}</b></button>
-  <button class="owner-tab" data-tab="invites"><i class="bi bi-envelope-paper"></i> {{ __('الدعوات') }} @if(($inviteActiveCount ?? 0) > 0)<b>{{ $inviteActiveCount }}</b>@endif</button>
+  <button class="owner-tab" data-tab="invites"><i class="bi bi-envelope-paper"></i> {{ __('الدعوات') }} @if(($inviteActiveCount ?? 0) > 0)<b>{{ $inviteActiveCount }}</b>@endif @if(($pendingInviteRequests ?? 0) > 0)<b class="new-req" title="{{ __('طلبات دعوة جديدة') }}">{{ $pendingInviteRequests }}</b>@endif</button>
   <button class="owner-tab" data-tab="plans"><i class="bi bi-layers"></i> {{ __('الباقات') }} <b>{{$plans->count()}}</b></button>
   <button class="owner-tab" data-tab="requests"><i class="bi bi-arrow-repeat"></i> {{ __('طلبات التجديد') }} <b>{{$pendingRenewals}}</b></button>
   <button class="owner-tab" data-tab="data"><i class="bi bi-database"></i> {{ __('البيانات') }}</button>
@@ -273,6 +273,35 @@
     <p class="muted small mt-2 mb-0">{{ __('كل حساب شركة يحصل على كود واحد، وهذا الرقم هو أقصى عدد شركات يمكنها التسجيل به. يسري على الحسابات الجديدة، ويمكن تعديله لأي حساب من قاعدة البيانات.') }}</p>
    </article>
   </div>
+
+  <article class="owner-card table-card mt-3">
+   <div class="section-toolbar"><div><h2>{{ __('طلبات الدعوة') }} @if(($pendingInviteRequests ?? 0) > 0)<span class="owner-status pending">{{ $pendingInviteRequests }}</span>@endif</h2><p>{{ __('طلبات وصلت من زر «اطلب دعوة الآن» في صفحة التسجيل. أنشئ الكود وابعته على بريد صاحب الطلب.') }}</p></div></div>
+   <div class="table-scroll"><table><thead><tr><th>{{ __('الحالة') }}</th><th>{{ __('الاسم') }}</th><th>{{ __('البريد الإلكتروني') }}</th><th>{{ __('الموبايل') }}</th><th>{{ __('الطلب') }}</th><th></th></tr></thead><tbody>
+@forelse(($inviteRequests ?? collect()) as $inviteRequest)
+<tr @if($inviteRequest->isNew()) style="background:#f4f8ff;font-weight:700" @endif>
+ <td><span class="owner-status {{ $inviteRequest->status === 'new' ? 'pending' : ($inviteRequest->status === 'invited' ? 'approved' : 'rejected') }}">{{ $inviteRequest->statusLabel() }}</span></td>
+ <td>{{ $inviteRequest->name }}</td>
+ <td dir="ltr">{{ $inviteRequest->email }}</td>
+ <td dir="ltr">{{ $inviteRequest->phone }}</td>
+ <td>{{ $inviteRequest->created_at?->format('d/m/Y H:i') }}</td>
+ <td style="white-space:nowrap">
+  @if($inviteRequest->isNew())
+  <form method="POST" action="{{ route('owner.invite-requests.send', $inviteRequest) }}" style="display:inline">@csrf<button class="btn btn-primary btn-sm" style="font-size:12px"><i class="bi bi-envelope-plus"></i> {{ __('أنشئ كود الدعوة') }}</button></form>
+  @elseif($inviteRequest->invite)
+  <code dir="ltr">{{ $inviteRequest->invite->code }}</code>
+  <button type="button" class="btn btn-light btn-sm" data-copy="{{ $inviteRequest->invite->code }}" aria-label="{{ __('نسخ الكود') }}"><i class="bi bi-clipboard"></i></button>
+  @endif
+  @if($inviteRequest->status !== 'closed')
+  <form method="POST" action="{{ route('owner.invite-requests.close', $inviteRequest) }}" style="display:inline">@csrf<button class="btn btn-light btn-sm" aria-label="{{ __('إغلاق الطلب') }}" title="{{ __('إغلاق الطلب') }}"><i class="bi bi-check2"></i></button></form>
+  @endif
+  <form method="POST" action="{{ route('owner.invite-requests.destroy', $inviteRequest) }}" style="display:inline" onsubmit="return confirm(@json(__('حذف طلب الدعوة؟')))">@csrf @method('DELETE')<button class="btn btn-light btn-sm text-danger" aria-label="{{ __('حذف') }}"><i class="bi bi-trash"></i></button></form>
+ </td>
+</tr>
+@empty
+<tr><td colspan="6" class="muted center">{{ __('لا توجد طلبات دعوة بعد.') }}</td></tr>
+@endforelse
+   </tbody></table></div>
+  </article>
 
   <article class="owner-card mt-3">
    <header><h2><i class="bi bi-plus-circle"></i> {{ __('إنشاء أكواد دعوة') }}</h2></header>

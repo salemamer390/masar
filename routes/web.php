@@ -642,6 +642,9 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
 // Support button message (signed-in users and visitors on the public pages).
 Route::post('/support/messages', [\App\Http\Controllers\SupportMessageController::class, 'store'])->middleware(['throttle:5,1'])->name('support.messages.store');
 
+// «اطلب دعوة الآن» على صفحة التسجيل: زائر معندوش كود يطلب دعوة.
+Route::post('/invite-requests', [\App\Http\Controllers\InviteRequestController::class, 'store'])->middleware(['throttle:5,1'])->name('invite.requests.store');
+
 // Private owner dashboard: not listed in the sidebar. It authenticates
 // through the dedicated `owner` guard (its own login below); the `owner`
 // middleware answers 404 to anyone logged into the regular app who is not
@@ -661,6 +664,10 @@ Route::middleware(['no_auth_cache', 'owner'])->prefix('owner')->name('owner.')->
     Route::put('/invites/settings', [\App\Http\Controllers\OwnerInviteController::class, 'updateSettings'])->name('invites.settings');
     Route::post('/invites', [\App\Http\Controllers\OwnerInviteController::class, 'store'])->middleware('throttle:10,1')->name('invites.store');
     Route::delete('/invites/{invite}', [\App\Http\Controllers\OwnerInviteController::class, 'destroy'])->name('invites.destroy');
+    // طلبات الدعوة من صفحة التسجيل: إنشاء كود للطالب، إغلاق الطلب، أو حذفه.
+    Route::post('/invite-requests/{inviteRequest}/invite', [\App\Http\Controllers\OwnerInviteController::class, 'sendInviteRequest'])->middleware('throttle:10,1')->name('invite-requests.send');
+    Route::post('/invite-requests/{inviteRequest}/close', [\App\Http\Controllers\OwnerInviteController::class, 'closeInviteRequest'])->name('invite-requests.close');
+    Route::delete('/invite-requests/{inviteRequest}', [\App\Http\Controllers\OwnerInviteController::class, 'destroyInviteRequest'])->name('invite-requests.destroy');
     // Platform-wide social insurance and income tax rules (apply to every company).
     Route::put('/payroll-rules/settings', [\App\Http\Controllers\OwnerPayrollRulesController::class, 'updateSettings'])->name('payroll-rules.settings');
     Route::put('/payroll-rules/tax', [\App\Http\Controllers\OwnerPayrollRulesController::class, 'updateTax'])->name('payroll-rules.tax');
