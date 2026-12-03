@@ -148,4 +148,5 @@ a.owner-tab{text-decoration:none;text-align:center;display:flex;align-items:cent
 .invite-owner-actions .btn{width:auto;min-width:200px;padding:11px 26px;border-radius:10px}
 @media(max-width:900px){.invite-owner-form{grid-template-columns:1fr 1fr}}
 @media(max-width:620px){.invite-owner-form{grid-template-columns:1fr}}
+.owner-tab b.new-req{background:#ffe1e1;color:#c0392b}
 </style>
