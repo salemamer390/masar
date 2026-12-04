@@ -74,6 +74,34 @@ foreach ([
 
 Route::post('/contact', [MarketingSiteController::class, 'submitContact'])->middleware('throttle:5,1')->name('site.contact.submit');
 
+// Crawl basics. URLs follow the request host, so they stay correct on any domain.
+Route::get('/robots.txt', fn () => response(
+    "User-agent: *\nAllow: /\nDisallow: /owner\nDisallow: /dashboard\n\nSitemap: ".url('/sitemap.xml')."\n",
+    200,
+    ['Content-Type' => 'text/plain; charset=UTF-8']
+));
+Route::get('/sitemap.xml', function () {
+    $urls = collect(['site.home', 'site.features', 'site.contact', 'site.signup', 'site.articles'])
+        ->filter(fn ($name) => Route::has($name))
+        ->map(fn ($name) => route($name));
+    if (Route::has('site.solution') && class_exists(\App\Support\SolutionPages::class)) {
+        foreach (array_keys(\App\Support\SolutionPages::all()) as $slug) {
+            $urls->push(route('site.solution', $slug));
+        }
+    }
+    if (Route::has('site.article') && class_exists(\App\Support\ArticlePages::class)) {
+        foreach (array_keys(\App\Support\ArticlePages::all()) as $slug) {
+            $urls->push(route('site.article', $slug));
+        }
+    }
+    $items = $urls->map(fn ($loc) => '  <url><loc>'.e($loc).'</loc></url>')->implode("\n");
+    return response(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{$items}\n</urlset>\n",
+        200,
+        ['Content-Type' => 'application/xml; charset=UTF-8']
+    );
+});
+
 // Invite link: /join/ODIR-XXXXXX opens the signup page with the code filled in.
 Route::get('/join/{code}', function (string $code) {
     return redirect()->route('site.signup', ['invite' => $code]);
