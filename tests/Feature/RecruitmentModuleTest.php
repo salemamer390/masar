@@ -248,6 +248,41 @@ class RecruitmentModuleTest extends TestCase
         $this->assertSame(0, RecruitmentCandidate::count());
     }
 
+    public function test_sheet_position_shows_on_the_card_without_creating_a_job(): void
+    {
+        $sheets = [
+            "Candidate,Phone,Position\nSara Adel,01155556666,Marketing Specialist\n",
+            "Candidate,Phone,Position\nSara Adel,01155556666,Marketing Manager\n",
+            "Candidate,Phone,Position\nSara Adel,01155556666,Accountant\n",
+        ];
+        Http::fake(['docs.google.com/*' => function () use (&$sheets) {
+            return Http::response(array_shift($sheets) ?? '', 200, ['Content-Type' => 'text/csv']);
+        }]);
+        $url = 'https://docs.google.com/spreadsheets/d/e/2PACX-pos123/pub?output=csv';
+        $this->actingAs($this->userA)->post(route('recruitment.sheet.sync'), ['url' => $url])->assertSessionHas('toast');
+
+        $sara = RecruitmentCandidate::where('full_name', 'Sara Adel')->firstOrFail();
+        $this->assertSame('Marketing Specialist', $sara->position_title);
+        $this->assertNull($sara->recruitment_job_id);
+        // The position is text on the card, never a new job in the jobs page.
+        $this->assertSame(0, RecruitmentJob::count());
+        $this->assertNull($sara->notes);
+        $this->actingAs($this->userA)->get(route('recruitment.board'))->assertSee('Marketing Specialist');
+
+        // A changed position in the sheet updates the card on the next sync.
+        $this->actingAs($this->userA)->post(route('recruitment.sheet.sync'))->assertSessionHas('toast');
+        $this->assertSame('Marketing Manager', $sara->fresh()->position_title);
+        $this->assertSame(0, RecruitmentJob::count());
+
+        // A position that matches a real job title stays as text and links that job.
+        RecruitmentJob::create(['company_id' => $this->a->id, 'title' => 'Accountant', 'openings' => 1]);
+        $this->actingAs($this->userA)->post(route('recruitment.sheet.sync'))->assertSessionHas('toast');
+        $sara->refresh();
+        $this->assertSame('Accountant', $sara->position_title);
+        $this->assertNotNull($sara->recruitment_job_id);
+        $this->assertSame(1, RecruitmentJob::count());
+    }
+
     public function test_company_erasure_covers_recruitment_rows_and_files(): void
     {
         $cand = $this->candidate($this->a, 'Erase Me');
