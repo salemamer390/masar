@@ -15,7 +15,7 @@
   <div class="rc-actions">
     @if($canEdit)<button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#candidateModal" data-rc-new><i class="bi bi-plus-lg"></i> {{ __('إضافة مرشح') }}</button>
     <button class="btn btn-light" type="button" data-bs-toggle="modal" data-bs-target="#importModal"><i class="bi bi-file-earmark-excel"></i> {{ __('استيراد من Excel') }}</button>
-    <button class="btn btn-light" type="button" data-bs-toggle="modal" data-bs-target="#sheetModal"><i class="bi bi-arrow-repeat"></i> {{ __('مزامنة من الشيت') }}</button>@endif
+    <button class="btn rc-sheet-btn" type="button" data-bs-toggle="modal" data-bs-target="#sheetModal" title="{{ __('مزامنة من Google Sheet') }}"><svg class="rc-gsheet-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 2H6a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7l-5-5zm-1 1.6L17.4 8H13V3.6zM8 11h8v7H8v-7zm1.7 1.7v1.4h1.6v-1.4H9.7zm2.9 0v1.4h1.6v-1.4h-1.6zm-2.9 2.5v1.4h1.6v-1.4H9.7zm2.9 0v1.4h1.6v-1.4h-1.6z" fill="currentColor"/></svg> Google Sheet</button>@endif
     <a class="btn btn-light" href="{{ route('recruitment.interviews') }}"><i class="bi bi-calendar-event"></i> {{ __('المقابلات') }}</a>
     <a class="btn btn-light" href="{{ route('recruitment.jobs') }}"><i class="bi bi-briefcase"></i> {{ __('الوظائف') }}</a>
   </div>

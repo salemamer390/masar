@@ -5,6 +5,9 @@
 .rc-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .rc-actions .btn{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;padding:9px 16px;border-radius:10px}
 .rc-actions .btn-light{background:#fff;border:1px solid #dbe3ee;color:#1e293b}
+.rc-actions .rc-sheet-btn{background:#188038;border:1px solid #188038;color:#fff}
+.rc-actions .rc-sheet-btn:hover,.rc-actions .rc-sheet-btn:focus{background:#146c2e;border-color:#146c2e;color:#fff}
+.rc-gsheet-ico{width:15px;height:15px;flex:0 0 15px}
 .rc-kpis{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #e6ecf4;border-bottom:1px solid #e6ecf4;margin-bottom:16px}
 .rc-kpi{padding:16px 20px;border-inline-start:1px solid #e6ecf4}
 .rc-kpi:first-child{border-inline-start:0}
