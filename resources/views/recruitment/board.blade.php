@@ -48,7 +48,8 @@
           $rated = $c->interviews->whereNotNull('rating')->last();
           $cardData[$c->id] = [
             'id' => $c->id, 'name' => $c->full_name, 'phone' => $c->phone, 'email' => $c->email,
-            'job' => $c->job?->title, 'job_id' => $c->recruitment_job_id, 'notes' => $c->notes, 'stage' => $c->stage,
+            'job' => $c->job?->title, 'position' => $c->position_title ?: $c->job?->title,
+            'job_id' => $c->recruitment_job_id, 'notes' => $c->notes, 'stage' => $c->stage,
             'stage_label' => __($stages[$c->stage][0] ?? $c->stage), 'has_cv' => (bool) $c->cv_path, 'cv_name' => $c->cv_name,
             'rating' => $rated?->rating, 'interview_note' => $rated?->note, 'employee_id' => $c->employee_id,
             'source' => $c->source,
@@ -56,7 +57,7 @@
         @endphp
         <div class="rc-card" draggable="{{ $canEdit && ! $c->employee_id ? 'true' : 'false' }}" data-id="{{ $c->id }}" data-open="{{ $c->id }}">
           <div class="rc-name">{{ $c->full_name }}</div>
-          <div class="rc-job">{{ $c->job?->title ?? '—' }}</div>
+          <div class="rc-job">{{ $c->position_title ?: ($c->job?->title ?? '—') }}</div>
           @if($c->phone)<div class="rc-phone"><i class="bi bi-telephone"></i> {{ $c->phone }}</div>@endif
           <div class="rc-chips">
             @if($c->cv_path)<span class="rc-chip"><i class="bi bi-file-earmark-pdf"></i> CV</span>@endif
@@ -67,6 +68,7 @@
             @if($c->stage === 'hired' && ! $c->employee_id)<span class="rc-chip rc-green" data-stage-chip="hired"><i class="bi bi-person-check"></i> {{ __('يتحول لموظف') }}</span>@endif
             @if($c->employee_id)<a class="rc-chip rc-green" href="{{ route('employees.show', $c->employee_id) }}" onclick="event.stopPropagation()"><i class="bi bi-person-badge"></i> {{ __('موظف') }}</a>@endif
           </div>
+          @if($c->notes)<div class="rc-card-notes">{{ $c->notes }}</div>@endif
           @if($rated)<div class="rc-stars">{{ \App\Support\RecruitmentFormat::stars($rated->rating) }}</div>@endif
         </div>
       @empty
@@ -82,6 +84,7 @@
   <div class="modal-header"><h5 class="modal-title" id="detailTitle"></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('إغلاق') }}"></button></div>
   <div class="modal-body">
     <div class="rc-meta">
+      <div>{{ __('الوظيفة المقدَّم عليها') }}<b id="dPosition"></b></div>
       <div>{{ __('التليفون') }}<b id="dPhone" dir="ltr"></b></div>
       <div>{{ __('البريد') }}<b id="dEmail"></b></div>
       <div>{{ __('المرحلة الحالية') }}<b id="dStage"></b></div>
@@ -89,7 +92,7 @@
       <div>{{ __('تقييم المقابلة') }}<b id="dRating"></b></div>
     </div>
     <div class="rc-note" id="dNoteBox"><b>{{ __('ملاحظة المقابلة:') }}</b> <span id="dNote"></span></div>
-    <div class="rc-note" id="dNotesBox"><b>{{ __('ملاحظات:') }}</b> <span id="dNotes"></span></div>
+    <div class="rc-note rc-note-red" id="dNotesBox"><b>{{ __('ملاحظات:') }}</b> <span id="dNotes"></span></div>
     @if($canHire)
     <form method="POST" id="hireForm" class="rc-hire">@csrf
       <h6><i class="bi bi-person-check"></i> {{ __('التحويل لموظف') }}</h6>
@@ -159,7 +162,7 @@
         <div class="col-sm-7"><span class="rc-sheet-help d-block mb-2">{{ __('افتراضي 2، يعني أول صف بيانات بعد العناوين. الصفوف اللي قبل الرقم ده بتتخطى.') }}</span></div>
       </div>
       <p class="rc-sheet-help mt-3 mb-0">{{ __('في Google Sheets: ملف ← مشاركة ← نشر على الويب ← اختر الشيت وصيغة CSV ← انسخ الرابط والصقه هنا. أو شارك الشيت لأي شخص معه الرابط (عرض فقط). التطبيق بيقرا الشيت بس ومبيعدلش فيه.') }}</p>
-      <p class="rc-sheet-help mb-0">{{ __('الصف الأول عناوين الأعمدة: «الاسم» (مطلوب)، «التليفون»، «البريد»، «الوظيفة». الصفوف الجديدة بتتضاف، والمرشح الموجود (نفس التليفون أو البريد) بتتحدث بياناته لو اتغيرت، ومش بيرجع لورا في المراحل لو انت نقلته بنفسك.') }}</p>
+      <p class="rc-sheet-help mb-0">{{ __('الصف الأول عناوين الأعمدة: «الاسم» (مطلوب)، «التليفون»، «البريد»، «الوظيفة». عمود «الوظيفة» بيتكتب على كارت المرشح زي ما هو، ومش بيضيف وظيفة جديدة في صفحة الوظائف؛ ولو نفس اسم وظيفة موجودة بيرتبط بيها. الصفوف الجديدة بتتضاف، والمرشح الموجود (نفس التليفون أو البريد) بتتحدث بياناته لو اتغيرت، ومش بيرجع لورا في المراحل لو انت نقلته بنفسك.') }}</p>
       @if($sheet?->last_synced_at)<div class="rc-sheet-info"><i class="bi bi-clock-history"></i> {{ __('آخر مزامنة:') }} {{ $sheet->last_synced_at->format('d/m/Y H:i') }} — {{ $sheet->last_result }}</div>
       @elseif($sheet?->last_result)<div class="rc-sheet-info text-danger">{{ $sheet->last_result }}</div>@endif
     </div>
@@ -185,7 +188,8 @@
 
   function openDetail(id) {
     const c = cards[id]; if (!c || !detail) return;
-    $('detailTitle').textContent = c.name + (c.job ? ' — ' + c.job : '');
+    $('detailTitle').textContent = c.name + (c.position ? ' — ' + c.position : '');
+    $('dPosition').textContent = c.position || '—';
     $('dPhone').textContent = c.phone || '—';
     $('dEmail').textContent = c.email || '—';
     $('dStage').textContent = c.stage_label;
