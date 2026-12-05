@@ -37,14 +37,14 @@ class CompanyErasureService
         'employee_import_row_revisions', 'employee_import_rows', 'employee_profile_details', 'employees',
         'employment_types', 'fingerprint_device_commands', 'fingerprint_device_sync_logs', 'fingerprint_devices',
         'hr_holidays', 'hr_jobs', 'hr_operational_settings', 'hr_requests', 'import_column_aliases',
-        'insurance_organization_settings', 'insurance_record_history', 'insurance_records', 'leave_balances',
+        'insurance_organization_settings', 'insurance_record_history', 'insurance_records', 'invites', 'leave_balances',
         'leave_opening_entries', 'leave_policy_settings', 'leave_type_company_limits', 'leave_types', 'leaves',
         'monthly_summary_snapshots', 'movement_records', 'movement_types', 'notifications', 'payment_methods',
         'payroll_allowance_settings', 'payroll_calculation_rules', 'payroll_calculation_settings',
         'payroll_deductions', 'payroll_records', 'payroll_runs', 'payroll_setting_changes', 'penalties',
-        'penalty_types', 'raw_attendance_logs', 'request_types', 'role_permissions', 'roles', 'salaries',
+        'penalty_types', 'raw_attendance_logs', 'recruitment_candidates', 'recruitment_interviews', 'recruitment_jobs', 'recruitment_sheet_sources', 'request_types', 'role_permissions', 'roles', 'salaries',
         'sessions', 'settlements', 'subscription_renewal_requests', 'tax_brackets', 'tax_categories',
-        'tax_reconciliations', 'user_permissions', 'users', 'password_reset_tokens',
+        'support_messages', 'tax_reconciliations', 'user_permissions', 'users', 'password_reset_tokens',
     ];
 
     /** Shared or system tables: never deleted by company erasure. */
@@ -52,7 +52,7 @@ class CompanyErasureService
         'companies_placeholder_never_matches', 'employee_statuses', 'migrations', 'permissions', 'subscription_plans', 'tour_steps',
         // Found on the hosted database only (no repo migration creates them): global lookup/settings tables
         // with no company_id and no employee link. assertSchemaClassified() re-checks that on every run.
-        'insurance_job_codes', 'system_settings',
+        'insurance_job_codes', 'invite_requests', 'platform_settings', 'system_settings',
     ];
 
     /**
@@ -204,9 +204,15 @@ class CompanyErasureService
             ['sessions', fn ($q) => $q->whereIn('user_id', $usr())],
             ['password_reset_tokens', fn ($q) => $q->whereIn('email', DB::table('users')->where('company_id', $c)->pluck('email')->all())],
             ['user_permissions', fn ($q) => $q->whereIn('user_id', $usr())],
+            ['invites', fn ($q) => $q->where('company_id', $c)->orWhereIn('created_by_user_id', $usr())],
+            ['support_messages', fn ($q) => $q->where('company_id', $c)->orWhereIn('user_id', $usr())],
             ['users', $own],
             ['role_permissions', fn ($q) => $q->whereIn('role_id', DB::table('roles')->where('company_id', $c)->select('id'))],
             ['roles', $own],
+            ['recruitment_interviews', $own],
+            ['recruitment_candidates', $own],
+            ['recruitment_jobs', $own],
+            ['recruitment_sheet_sources', $own],
             ['employees', $own],
             ['hr_jobs', $own],
             ['departments', $own],
@@ -246,6 +252,8 @@ class CompanyErasureService
         foreach (DB::table('documents')->where(fn ($w) => $w->where('company_id', $c)->orWhereIn('employee_id', $empIds))->whereNotNull('file_path')->pluck('file_path') as $p) $add($p);
         foreach (DB::table('leaves')->where(fn ($w) => $w->where('company_id', $c)->orWhereIn('employee_id', $empIds))->whereNotNull('document_path')->pluck('document_path') as $p) $add($p);
         foreach (DB::table('movement_records')->where(fn ($w) => $w->where('company_id', $c)->orWhereIn('employee_id', $empIds))->whereNotNull('attachment_path')->pluck('attachment_path') as $p) $add($p);
+        foreach (DB::table('recruitment_candidates')->where('company_id', $c)->whereNotNull('cv_path')->pluck('cv_path') as $p) $add($p);
+        $add("recruitment/{$c}", 'dir');
         foreach ($empIds as $id) {
             foreach (["employees/{$id}", "documents/{$id}", "leave-documents/{$id}"] as $dir) $add($dir, 'dir');
         }
