@@ -4,6 +4,8 @@
   $canEdit = auth()->user()?->hasPermission('employees.edit');
   $canHire = auth()->user()?->hasPermission('employees.create');
   $stages = \App\Support\RecruitmentFormat::STAGES;
+  $stageLabels = [];
+  foreach ($stages as $stageKey => [$stageLabel]) { $stageLabels[$stageKey] = __($stageLabel); }
   $cardData = [];
 @endphp
 @push('styles')@endpush
@@ -22,8 +24,8 @@
 <div class="rc-kpis">
   <div class="rc-kpi"><span><i class="bi bi-people text-primary"></i> {{ __('إجمالي المرشحين') }}</span><b>{{ $stats['total'] }}</b><small>{{ __('حسب البيانات الحالية') }}</small></div>
   <div class="rc-kpi"><span><i class="bi bi-calendar-week text-warning"></i> {{ __('مقابلات هذا الأسبوع') }}</span><b>{{ $stats['week_interviews'] }}</b><small>{{ __('حسب البيانات الحالية') }}</small></div>
-  <div class="rc-kpi"><span><i class="bi bi-envelope-paper" style="color:#7c3aed"></i> {{ __('عروض مفتوحة') }}</span><b>{{ $stats['offers'] }}</b><small>{{ __('حسب البيانات الحالية') }}</small></div>
-  <div class="rc-kpi"><span><i class="bi bi-check-circle text-success"></i> {{ __('اتعينوا هذا الشهر') }}</span><b>{{ $stats['hired_month'] }}</b><small>{{ __('حسب البيانات الحالية') }}</small></div>
+  <div class="rc-kpi"><span><i class="bi bi-envelope-paper" style="color:#7c3aed"></i> {{ __('عروض مفتوحة') }}</span><b data-rc-kpi="offers">{{ $stats['offers'] }}</b><small>{{ __('حسب البيانات الحالية') }}</small></div>
+  <div class="rc-kpi"><span><i class="bi bi-check-circle text-success"></i> {{ __('اتعينوا هذا الشهر') }}</span><b data-rc-kpi="hired_month">{{ $stats['hired_month'] }}</b><small>{{ __('حسب البيانات الحالية') }}</small></div>
 </div>
 
 <form class="rc-filter" method="GET" action="{{ route('recruitment.board') }}">
@@ -61,8 +63,8 @@
             @if($c->source === 'excel')<span class="rc-chip"><i class="bi bi-file-earmark-spreadsheet"></i> {{ __('استيراد Excel') }}</span>@endif
             @if($c->source === 'sheet')<span class="rc-chip"><i class="bi bi-table"></i> {{ __('من الشيت') }}</span>@endif
             @if($next)<span class="rc-chip rc-gold"><i class="bi bi-calendar-event"></i> {{ \App\Support\RecruitmentFormat::when($next->scheduled_at) }}</span>@endif
-            @if($c->stage === 'offer')<span class="rc-chip rc-blue"><i class="bi bi-envelope-paper"></i> {{ __('عرض مرسل') }}</span>@endif
-            @if($c->stage === 'hired' && ! $c->employee_id)<span class="rc-chip rc-green"><i class="bi bi-person-check"></i> {{ __('يتحول لموظف') }}</span>@endif
+            @if($c->stage === 'offer')<span class="rc-chip rc-blue" data-stage-chip="offer"><i class="bi bi-envelope-paper"></i> {{ __('عرض مرسل') }}</span>@endif
+            @if($c->stage === 'hired' && ! $c->employee_id)<span class="rc-chip rc-green" data-stage-chip="hired"><i class="bi bi-person-check"></i> {{ __('يتحول لموظف') }}</span>@endif
             @if($c->employee_id)<a class="rc-chip rc-green" href="{{ route('employees.show', $c->employee_id) }}" onclick="event.stopPropagation()"><i class="bi bi-person-badge"></i> {{ __('موظف') }}</a>@endif
           </div>
           @if($rated)<div class="rc-stars">{{ \App\Support\RecruitmentFormat::stars($rated->rating) }}</div>@endif
@@ -214,21 +216,93 @@
     el.addEventListener('dragstart', e => { dragId = el.dataset.id; el.classList.add('rc-dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); });
     el.addEventListener('dragend', () => { el.classList.remove('rc-dragging'); document.querySelectorAll('.rc-over').forEach(x => x.classList.remove('rc-over')); });
   });
+  // Moving a card between columns saves in the background and updates the board
+  // in place (card, column counts, KPIs). Nothing reloads. If the save fails the
+  // card goes back to its old column and the reason is shown.
+  const stageLabels = @json($stageLabels);
+  const emptyText = @json(__('لا يوجد مرشحون'));
+  const moveFailed = @json(__('تعذر نقل المرشح.'));
+
+  function setColumnCount(col) {
+    const n = col.querySelectorAll('.rc-card').length;
+    const badge = col.querySelector('.rc-count');
+    if (badge) badge.textContent = n;
+    const empty = col.querySelector('.rc-empty');
+    if (n === 0 && !empty) {
+      const div = document.createElement('div'); div.className = 'rc-empty'; div.textContent = emptyText; col.appendChild(div);
+    } else if (n > 0 && empty) {
+      empty.remove();
+    }
+  }
+  function bumpKpi(key, delta) {
+    const el = document.querySelector('[data-rc-kpi="' + key + '"]');
+    if (!el) return;
+    const next = Math.max(0, (parseInt(el.textContent, 10) || 0) + delta);
+    el.textContent = next;
+  }
+  function stageChip(text, cls, icon, key) {
+    const span = document.createElement('span');
+    span.className = 'rc-chip ' + cls; span.dataset.stageChip = key;
+    const i = document.createElement('i'); i.className = 'bi ' + icon; span.appendChild(i);
+    span.appendChild(document.createTextNode(' ' + text));
+    return span;
+  }
+  function applyStageChips(cardEl, c) {
+    const chips = cardEl.querySelector('.rc-chips');
+    if (!chips) return;
+    chips.querySelectorAll('[data-stage-chip]').forEach(x => x.remove());
+    if (c.stage === 'offer') chips.appendChild(stageChip(@json(__('عرض مرسل')), 'rc-blue', 'bi-envelope-paper', 'offer'));
+    if (c.stage === 'hired' && !c.employee_id) chips.appendChild(stageChip(@json(__('يتحول لموظف')), 'rc-green', 'bi-person-check', 'hired'));
+  }
+  function placeCard(cardEl, col) {
+    const empty = col.querySelector('.rc-empty');
+    if (empty) empty.remove();
+    col.appendChild(cardEl);
+  }
+
   if (canEdit) document.querySelectorAll('.rc-col').forEach(col => {
     col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('rc-over'); });
     col.addEventListener('dragleave', () => col.classList.remove('rc-over'));
-    col.addEventListener('drop', async e => {
+    col.addEventListener('drop', e => {
       e.preventDefault(); col.classList.remove('rc-over');
-      const id = dragId || e.dataTransfer.getData('text/plain'); const stage = col.dataset.stage; dragId = null;
-      if (!id || !cards[id] || cards[id].stage === stage) return;
-      const r = await fetch(base + '/' + id + '/stage', { method: 'PATCH', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ stage }) });
-      if (!r.ok) { const j = await r.json().catch(() => ({})); alert(j.message || @json(__('تعذر نقل المرشح.'))); return; }
-      if (stage === 'hired') sessionStorage.setItem('rcOpenHire', id);
-      location.reload();
+      const id = dragId || e.dataTransfer.getData('text/plain'); dragId = null;
+      const stage = col.dataset.stage;
+      const card = id ? document.querySelector('.rc-card[data-id="' + id + '"]') : null;
+      const c = id ? cards[id] : null;
+      if (!card || !c || c.stage === stage) return;
+
+      const fromCol = card.closest('.rc-col');
+      const fromStage = c.stage;
+
+      function moveDom(targetCol) {
+        placeCard(card, targetCol);
+        applyStageChips(card, c);
+        setColumnCount(fromCol); setColumnCount(col);
+        if (fromStage === 'offer') bumpKpi('offers', -1);
+        if (stage === 'offer') bumpKpi('offers', 1);
+        if (fromStage === 'hired') bumpKpi('hired_month', -1);
+        if (stage === 'hired') bumpKpi('hired_month', 1);
+      }
+      function revert(message) {
+        card.classList.remove('rc-saving');
+        c.stage = fromStage; c.stage_label = stageLabels[fromStage] || fromStage;
+        moveDom(fromCol);
+        showToast(message || moveFailed);
+      }
+
+      c.stage = stage; c.stage_label = stageLabels[stage] || stage;
+      moveDom(col);
+      card.classList.add('rc-saving');
+
+      fetch(base + '/' + id + '/stage', { method: 'PATCH', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ stage }) })
+        .then(async r => {
+          if (!r.ok) { const j = await r.json().catch(() => ({})); revert(j.message); return; }
+          card.classList.remove('rc-saving');
+          if (stage === 'hired') openDetail(id);
+        })
+        .catch(() => revert(@json(__('تعذر نقل المرشح. تحقق من الاتصال وحاول تاني.'))));
     });
   });
-  const pending = sessionStorage.getItem('rcOpenHire');
-  if (pending) { sessionStorage.removeItem('rcOpenHire'); openDetail(pending); }
 })();
 </script>
 @endpush
