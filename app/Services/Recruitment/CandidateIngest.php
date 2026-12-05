@@ -12,9 +12,13 @@ use RuntimeException;
  *
  * A row that matches an existing candidate of the same company (same phone or
  * email) updates that candidate instead of being skipped, so syncing the same
- * sheet again refreshes the name, job, CV link, notes and stage. The sheet is
- * only allowed to move a card forward, so a stage the user dragged on the board
- * is never pulled back by the next sync.
+ * sheet again refreshes the name, position, job, CV link, notes and stage. The
+ * sheet is only allowed to move a card forward, so a stage the user dragged on
+ * the board is never pulled back by the next sync.
+ *
+ * The position column is kept as plain text on the candidate, so what the person
+ * applied for shows on the card without a job being created in the jobs page. A
+ * position that matches an existing job title also links that job.
  */
 class CandidateIngest
 {
@@ -76,10 +80,10 @@ class CandidateIngest
         }
 
         $jobs = RecruitmentJob::query()->where('company_id', $companyId)->get()
-            ->mapWithKeys(fn ($j) => [mb_strtolower(trim($j->title)) => $j->id]);
+            ->mapWithKeys(fn ($j) => [$this->titleKey($j->title) => $j->id]);
 
         $existing = RecruitmentCandidate::query()->where('company_id', $companyId)->get([
-            'id', 'full_name', 'phone', 'phone_key', 'email', 'stage', 'recruitment_job_id',
+            'id', 'full_name', 'position_title', 'phone', 'phone_key', 'email', 'stage', 'recruitment_job_id',
             'cv_path', 'cv_name', 'notes', 'employee_id',
         ]);
         $phones = [];
@@ -103,6 +107,7 @@ class CandidateIngest
             $phone = $cell('phone');
             $email = $cell('email');
             $jobText = $cell('job');
+            $position = $jobText !== '' ? mb_substr($jobText, 0, 150) : null;
             if ($name === '' || in_array(mb_strtolower($name), self::JUNK_NAMES, true)) {
                 $skipped++;
                 continue;
@@ -135,8 +140,8 @@ class CandidateIngest
             if ($cell('hrnotes') !== '') {
                 $noteParts[] = $cell('hrnotes');
             }
-            $jobId = $jobText !== '' ? ($jobs[mb_strtolower($jobText)] ?? null) : null;
-            $notes = $this->joinNotes(($jobText !== '' && $jobId === null) ? __('الوظيفة المذكورة في الملف:') . ' ' . $jobText : null, $noteParts);
+            $jobId = $jobText !== '' ? ($jobs[$this->titleKey($jobText)] ?? null) : null;
+            $notes = $this->joinNotes($noteParts);
 
             $candidate = ($phoneKey !== null && isset($phones[$phoneKey]))
                 ? $phones[$phoneKey]
@@ -147,6 +152,7 @@ class CandidateIngest
                     'company_id' => $companyId,
                     'recruitment_job_id' => $jobId,
                     'full_name' => mb_substr($name, 0, 190),
+                    'position_title' => $position,
                     'phone' => $phone !== '' ? mb_substr($phone, 0, 50) : null,
                     'phone_key' => $phoneKey,
                     'email' => $email !== '' ? mb_substr($email, 0, 190) : null,
@@ -160,6 +166,7 @@ class CandidateIngest
             } else {
                 $changes = $this->changesFor($candidate, [
                     'name' => $name,
+                    'position' => $position,
                     'job_id' => $jobId,
                     'phone' => $phone !== '' ? $phone : null,
                     'phone_key' => $phoneKey,
@@ -198,7 +205,7 @@ class CandidateIngest
      * says nothing new. A field is only written when the sheet actually has a
      * value for it, so a sync never blanks data that is already on the card.
      *
-     * @param array{name:string,job_id:?int,phone:?string,phone_key:?string,email:?string,stage:string,cv_url:?string,notes:?string} $in
+     * @param array{name:string,position:?string,job_id:?int,phone:?string,phone_key:?string,email:?string,stage:string,cv_url:?string,notes:?string} $in
      * @return array<string, mixed>
      */
     private function changesFor(RecruitmentCandidate $candidate, array $in): array
@@ -208,6 +215,10 @@ class CandidateIngest
         $name = mb_substr($in['name'], 0, 190);
         if ($name !== '' && $name !== (string) $candidate->full_name) {
             $changes['full_name'] = $name;
+        }
+        // The position text follows the sheet: a corrected or changed position updates the card.
+        if ($in['position'] !== null && $in['position'] !== (string) $candidate->position_title) {
+            $changes['position_title'] = $in['position'];
         }
         if ($in['job_id'] !== null && (int) $in['job_id'] !== (int) $candidate->recruitment_job_id) {
             $changes['recruitment_job_id'] = $in['job_id'];
@@ -267,10 +278,16 @@ class CandidateIngest
             || str_starts_with($notes, __('الوظيفة المذكورة في الملف:'));
     }
 
-    private function joinNotes(?string $job, array $parts): ?string
+    private function joinNotes(array $parts): ?string
     {
-        $all = array_values(array_filter(array_merge($job !== null ? [$job] : [], $parts), fn ($v) => $v !== ''));
+        $all = array_values(array_filter($parts, fn ($v) => $v !== ''));
         return $all ? mb_substr(implode(' | ', $all), 0, 1000) : null;
+    }
+
+    /** A job title compared without case or extra spaces, so the sheet still finds its job. */
+    private function titleKey(string $title): string
+    {
+        return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $title)));
     }
 
     /** A CV link is kept only when it is a real https link (never javascript: or a bare label). */
