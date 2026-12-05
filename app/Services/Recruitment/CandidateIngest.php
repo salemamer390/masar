@@ -205,8 +205,9 @@ class CandidateIngest
     {
         $changes = [];
 
-        if ($in['name'] !== '' && $in['name'] !== (string) $candidate->full_name) {
-            $changes['full_name'] = mb_substr($in['name'], 0, 190);
+        $name = mb_substr($in['name'], 0, 190);
+        if ($name !== '' && $name !== (string) $candidate->full_name) {
+            $changes['full_name'] = $name;
         }
         if ($in['job_id'] !== null && (int) $in['job_id'] !== (int) $candidate->recruitment_job_id) {
             $changes['recruitment_job_id'] = $in['job_id'];
