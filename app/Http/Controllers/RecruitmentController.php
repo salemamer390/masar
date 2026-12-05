@@ -45,10 +45,21 @@ class RecruitmentController extends Controller
         $search = trim((string) $request->input('q', ''));
 
         $query = RecruitmentCandidate::with(['job', 'interviews' => fn ($q) => $q->orderBy('scheduled_at')])
-            ->when($jobFilter, fn ($q) => $q->where('recruitment_job_id', $jobFilter))
+            ->when($jobFilter, function ($q) use ($jobFilter): void {
+                // A candidate whose position is this job's title belongs under it, even
+                // when the import kept the position as text and never linked the job.
+                $title = RecruitmentJob::whereKey($jobFilter)->value('title');
+                $q->where(function ($w) use ($jobFilter, $title): void {
+                    $w->where('recruitment_job_id', $jobFilter);
+                    if (is_string($title) && trim($title) !== '') {
+                        $w->orWhere('position_title', $title);
+                    }
+                });
+            })
             ->when($stageFilter, fn ($q) => $q->where('stage', $stageFilter))
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('full_name', 'like', '%' . addcslashes($search, '%_\\') . '%')
+                ->orWhere('position_title', 'like', '%' . addcslashes($search, '%_\\') . '%')
                 ->orWhere('phone', 'like', '%' . addcslashes($search, '%_\\') . '%')))
             ->orderByDesc('id');
         $candidates = $query->get();
