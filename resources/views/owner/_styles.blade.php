@@ -55,6 +55,8 @@ a.owner-tab{text-decoration:none;text-align:center;display:flex;align-items:cent
 .table-scroll table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:11px}
 .table-scroll th{background:#f4f7fb;color:#53627c;padding:10px;text-align:right}
 .table-scroll td{padding:9px;border-bottom:1px solid #edf1f6;color:#293a59}
+.company-invite-origin .origin-name{display:block;font-weight:700;color:#293a59}
+.company-invite-origin .origin-code{display:block;font-size:10px;color:#8795a8;margin-top:2px;letter-spacing:.02em}
 .table-tools{display:flex;gap:8px;padding:10px 12px}
 .table-tools input,.table-tools select,.search-input{border:1px solid #dfe7f1;border-radius:8px;padding:9px 12px;font:inherit;outline:none}
 .section-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
