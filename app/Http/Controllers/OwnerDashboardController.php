@@ -34,7 +34,11 @@ class OwnerDashboardController extends Controller
     public function index(OwnerDatabaseUpdateService $databaseUpdates)
     {
         $plans = SubscriptionPlan::orderBy('sort_order')->orderBy('employee_limit')->get();
-        $companies = Company::with(['subscriptions.plan'])->latest()->get();
+        // Which invite code brought each company in, so the companies table can show
+        // the company that owns that code. Guarded because the invites table is
+        // created later from the owner panel's database tab.
+        $invitesReady = \Illuminate\Support\Facades\Schema::hasTable('invites');
+        $companies = Company::with($invitesReady ? ['subscriptions.plan', 'invite.company'] : ['subscriptions.plan'])->latest()->get();
         $renewalRequests = SubscriptionRenewalRequest::with(['company', 'plan', 'requester'])->latest()->get();
         $latestSubscriptions = $companies->mapWithKeys(fn ($company) => [
             $company->id => $company->subscriptions->sortByDesc('id')->first(),
@@ -107,7 +111,7 @@ class OwnerDashboardController extends Controller
             'pendingRenewals', 'approvedRevenue', 'companiesByPlan',
             'totalEmployees', 'totalUsers', 'dataStats', 'subscriptionActivity',
             'databaseUpdateStatus', 'companyDetails', 'pendingErasureFiles',
-            'inviteOnly', 'inviteDefaultQuota', 'inviteRows', 'inviteActiveCount',
+            'invitesReady', 'inviteOnly', 'inviteDefaultQuota', 'inviteRows', 'inviteActiveCount',
             'inviteRequests', 'pendingInviteRequests'
         ));
     }
