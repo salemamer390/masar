@@ -11,3 +11,4 @@ database/migrations/2026_11_30_000002_add_contact_to_support_messages_table.php 
 database/migrations/2026_12_03_000001_create_invite_requests_table.php text eol=lf
 database/migrations/2026_12_05_000001_create_recruitment_tables.php text eol=lf
 database/migrations/2026_11_29_000001_create_support_messages_table.php text eol=lf
+database/migrations/2026_12_05_000002_add_position_title_to_recruitment_candidates.php text eol=lf
