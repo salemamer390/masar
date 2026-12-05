@@ -1,7 +1,7 @@
 @php
   $supportUser = auth()->user();
   $supportGuest = $supportUser === null;
-  $supportWa = preg_replace('/\D+/', '', (string) config('app.support_whatsapp', '201001028549'));
+  $supportWa = preg_replace('/\D+/', '', (string) \App\Models\PlatformSetting::get('support_whatsapp', (string) config('app.support_whatsapp', '201558331688')));
   $supportWaText = __('مرحبًا، أحتاج مساعدة في :brand', ['brand' => config('app.brand', 'ODIR HR')]);
 @endphp
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">

@@ -688,6 +688,7 @@ Route::middleware(['no_auth_cache', 'owner'])->prefix('owner')->name('owner.')->
 
     // Invite-only signup: the mode switch, the default quota and platform codes.
     Route::post('/invites/mode', [\App\Http\Controllers\OwnerInviteController::class, 'updateMode'])->name('invites.mode');
+    Route::put('/support-whatsapp', [\App\Http\Controllers\OwnerInviteController::class, 'updateSupportWhatsapp'])->name('support-whatsapp');
     Route::post('/fingerprint-lock', [\App\Http\Controllers\OwnerInviteController::class, 'updateFingerprintLock'])->name('fingerprint-lock');
     Route::put('/invites/settings', [\App\Http\Controllers\OwnerInviteController::class, 'updateSettings'])->name('invites.settings');
     Route::post('/invites', [\App\Http\Controllers\OwnerInviteController::class, 'store'])->middleware('throttle:10,1')->name('invites.store');

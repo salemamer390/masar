@@ -260,6 +260,23 @@
     </form>
    </article>
 
+   @php
+    $supportWaValue = \App\Models\PlatformSetting::get('support_whatsapp', (string) config('app.support_whatsapp', '201558331688'));
+   @endphp
+   <article class="owner-card">
+    <header><h2><i class="bi bi-whatsapp"></i> {{ __('رقم واتساب الدعم') }}</h2></header>
+    <form method="POST" action="{{ route('owner.support-whatsapp') }}">
+     @csrf
+     @method('PUT')
+     <label class="full">{{ __('الرقم بصيغة دولية') }}
+      <input type="text" name="support_whatsapp" dir="ltr" inputmode="tel" maxlength="30" value="+{{ preg_replace('/\D+/', '', $supportWaValue) }}" required>
+     </label>
+     @error('support_whatsapp')<p class="small mt-1 mb-0" style="color:#b42318">{{ $message }}</p>@enderror
+     <button class="btn btn-primary full mt-2">{{ __('حفظ الرقم') }}</button>
+    </form>
+    <p class="muted small mt-2 mb-0">{{ __('هذا الرقم يظهر في زر واتساب داخل أيقونة الدعم في كل الصفحات.') }}</p>
+   </article>
+
    <article class="owner-card">
     <header><h2><i class="bi bi-people"></i> {{ __('عدد التسجيلات لكل كود شركة') }}</h2></header>
     <form method="POST" action="{{ route('owner.invites.settings') }}">

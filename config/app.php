@@ -27,7 +27,7 @@ return [
     */
 
     // WhatsApp number (digits only, with country code) behind the support button.
-    'support_whatsapp' => env('SUPPORT_WHATSAPP', '201001028549'),
+    'support_whatsapp' => env('SUPPORT_WHATSAPP', '201558331688'),
 
     'brand' => env('APP_BRAND', 'ODIR HR'),
 
