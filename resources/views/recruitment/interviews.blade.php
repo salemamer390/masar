@@ -31,7 +31,7 @@
   @forelse($rows as $i)
     @php $state = $i->status === 'scheduled' ? ($i->awaitingEvaluation() ? 'awaiting' : 'scheduled') : $i->status; @endphp
     <tr>
-      <td><span class="rc-avatar">{{ mb_substr($i->candidate?->full_name ?? '?', 0, 1) }}</span><b>{{ $i->candidate?->full_name }}</b><div class="small text-muted">{{ $i->candidate?->job?->title }}</div></td>
+      <td><span class="rc-avatar">{{ mb_substr($i->candidate?->full_name ?? '?', 0, 1) }}</span><b>{{ $i->candidate?->full_name }}</b><div class="small text-muted">{{ $i->candidate?->position_title ?: $i->candidate?->job?->title }}</div></td>
       <td>{{ \App\Support\RecruitmentFormat::when($i->scheduled_at) }}</td>
       <td>{{ $i->interviewer ?: '—' }}</td>
       <td><span class="rc-chip">{{ $i->mode === 'online' ? __('أونلاين') : __('حضوري') }}</span></td>
