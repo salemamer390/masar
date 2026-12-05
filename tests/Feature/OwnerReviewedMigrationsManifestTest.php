@@ -19,6 +19,7 @@ class OwnerReviewedMigrationsManifestTest extends TestCase
         '2026_11_30_000001_create_invites_and_platform_settings',
         '2026_11_30_000002_add_contact_to_support_messages_table',
         '2026_12_03_000001_create_invite_requests_table',
+        '2026_12_05_000001_create_recruitment_tables',
     ];
 
     public function test_reviewed_manifest_matches_current_migration_files(): void
