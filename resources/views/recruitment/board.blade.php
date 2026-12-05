@@ -138,7 +138,7 @@
     <div class="modal-header"><h5 class="modal-title">{{ __('استيراد مرشحين من Excel') }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('إغلاق') }}"></button></div>
     <div class="modal-body">
       <input class="form-control" type="file" name="file" accept=".xlsx,.csv" required>
-      <p class="rc-sheet-help mt-3 mb-0">{{ __('الصف الأول عناوين الأعمدة: «الاسم» (مطلوب)، «التليفون»، «البريد»، «الوظيفة». المرشحون المكررون (نفس التليفون أو البريد) بيتخطوا.') }}</p>
+      <p class="rc-sheet-help mt-3 mb-0">{{ __('الصف الأول عناوين الأعمدة: «الاسم» (مطلوب)، «التليفون»، «البريد»، «الوظيفة». الصفوف الجديدة بتتضاف، والمرشح الموجود (نفس التليفون أو البريد) بتتحدث بياناته لو اتغيرت.') }}</p>
     </div>
     <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ __('إلغاء') }}</button><button class="btn btn-primary">{{ __('استيراد') }}</button></div>
   </form>
@@ -151,8 +151,15 @@
     <div class="modal-body">
       <label class="form-label">{{ __('رابط الشيت') }}</label>
       <input class="form-control" name="url" type="url" dir="ltr" value="{{ $sheet?->url }}" placeholder="https://docs.google.com/spreadsheets/d/..." required>
+      <div class="row g-2 mt-1 align-items-end">
+        <div class="col-sm-5">
+          <label class="form-label" for="sheetStartRow">{{ __('ابدأ من الصف رقم') }}</label>
+          <input class="form-control" id="sheetStartRow" name="start_row" type="number" min="2" max="5000" step="1" value="{{ old('start_row', 2) }}" dir="ltr">
+        </div>
+        <div class="col-sm-7"><span class="rc-sheet-help d-block mb-2">{{ __('افتراضي 2، يعني أول صف بيانات بعد العناوين. الصفوف اللي قبل الرقم ده بتتخطى.') }}</span></div>
+      </div>
       <p class="rc-sheet-help mt-3 mb-0">{{ __('في Google Sheets: ملف ← مشاركة ← نشر على الويب ← اختر الشيت وصيغة CSV ← انسخ الرابط والصقه هنا. أو شارك الشيت لأي شخص معه الرابط (عرض فقط). التطبيق بيقرا الشيت بس ومبيعدلش فيه.') }}</p>
-      <p class="rc-sheet-help mb-0">{{ __('الصف الأول عناوين الأعمدة: «الاسم» (مطلوب)، «التليفون»، «البريد»، «الوظيفة». الصفوف الجديدة بس هي اللي بتتضاف، والمكرر بيتخطى. المزامنة بتتم لما تدوس الزرار.') }}</p>
+      <p class="rc-sheet-help mb-0">{{ __('الصف الأول عناوين الأعمدة: «الاسم» (مطلوب)، «التليفون»، «البريد»، «الوظيفة». الصفوف الجديدة بتتضاف، والمرشح الموجود (نفس التليفون أو البريد) بتتحدث بياناته لو اتغيرت، ومش بيرجع لورا في المراحل لو انت نقلته بنفسك.') }}</p>
       @if($sheet?->last_synced_at)<div class="rc-sheet-info"><i class="bi bi-clock-history"></i> {{ __('آخر مزامنة:') }} {{ $sheet->last_synced_at->format('d/m/Y H:i') }} — {{ $sheet->last_result }}</div>
       @elseif($sheet?->last_result)<div class="rc-sheet-info text-danger">{{ $sheet->last_result }}</div>@endif
     </div>

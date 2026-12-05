@@ -169,14 +169,26 @@ class RecruitmentController extends Controller
         } catch (RuntimeException $e) {
             return back()->with('error', $e->getMessage());
         }
-        ActivityLog::record('recruitment_import', "استيراد مرشحين من ملف: {$result['added']} جديد", null);
+        ActivityLog::record('recruitment_import', "استيراد مرشحين من ملف: {$result['added']} جديد، {$result['updated']} تحديث", null);
         return back()->with('toast', $this->importMessage($result));
     }
 
     private function importMessage(array $r): string
     {
-        return __('اتضاف :added مرشح جديد، وتخطيت :dup مكرر.', ['added' => $r['added'], 'dup' => $r['duplicates']])
-            . ($r['skipped'] ? ' ' . __('و:n صف من غير اسم.', ['n' => $r['skipped']]) : '');
+        $message = __('اتضاف :n مرشح جديد.', ['n' => $r['added']]);
+        if (($r['updated'] ?? 0) > 0) {
+            $message .= ' ' . __('واتحدثت بيانات :n مرشح.', ['n' => $r['updated']]);
+        }
+        if (($r['unchanged'] ?? 0) > 0) {
+            $message .= ' ' . __('و:n من غير تغيير.', ['n' => $r['unchanged']]);
+        }
+        if (($r['duplicates'] ?? 0) > 0) {
+            $message .= ' ' . __('و:n مكرر في نفس الملف.', ['n' => $r['duplicates']]);
+        }
+        if (($r['skipped'] ?? 0) > 0) {
+            $message .= ' ' . __('و:n صف من غير اسم.', ['n' => $r['skipped']]);
+        }
+        return $message;
     }
 
     // ------------------------------------------------------------ google sheet
@@ -185,17 +197,22 @@ class RecruitmentController extends Controller
     {
         $companyId = $this->companyId();
         $source = RecruitmentSheetSource::first();
-        $url = trim((string) $request->input('url', ''));
+        $data = $request->validate([
+            'url' => ['nullable', 'string', 'max:1000'],
+            'start_row' => ['nullable', 'integer', 'min:2', 'max:5000'],
+        ]);
+        $url = trim((string) ($data['url'] ?? ''));
         if ($url === '') {
             $url = (string) $source?->url;
         }
         if ($url === '') {
             return back()->with('error', __('الصق رابط الشيت الأول.'));
         }
+        $startRow = (int) ($data['start_row'] ?? 2);
         try {
             $csvUrl = $fetcher->csvUrl($url);
-            $result = $ingest->ingest($fetcher->fetchRowsWithLinks($csvUrl), $companyId, 'sheet');
-            $message = $this->importMessage($result);
+            $result = $ingest->ingest($fetcher->fetchRowsWithLinks($csvUrl), $companyId, 'sheet', $startRow);
+            $message = ($startRow > 2 ? __('من الصف :n. ', ['n' => $startRow]) : '') . $this->importMessage($result);
             $status = 'toast';
         } catch (RuntimeException $e) {
             $message = $e->getMessage();

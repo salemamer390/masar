@@ -8,8 +8,13 @@ use RuntimeException;
 
 /**
  * Turns spreadsheet rows (from an uploaded Excel/CSV file or a Google Sheet)
- * into candidates of one company. Duplicates are skipped by phone or email,
- * against existing candidates and inside the same file.
+ * into candidates of one company.
+ *
+ * A row that matches an existing candidate of the same company (same phone or
+ * email) updates that candidate instead of being skipped, so syncing the same
+ * sheet again refreshes the name, job, CV link, notes and stage. The sheet is
+ * only allowed to move a card forward, so a stage the user dragged on the board
+ * is never pulled back by the next sync.
  */
 class CandidateIngest
 {
@@ -38,12 +43,14 @@ class CandidateIngest
     private const JUNK_NAMES = ['linkedin', 'indeed', 'wuzzuf', 'facebook', 'whatsapp', 'gmail', 'referral'];
 
     /**
-     * @param array<int, array<int, string>> $rows spreadsheet rows, first non-empty row is the header
-     * @return array{added:int,duplicates:int,skipped:int}
+     * @param array<int, array<int, string>> $rows spreadsheet rows, keyed by their row number in the sheet
+     * @param int $startRow first sheet row to read as data; 2 is the row under the header row
+     * @return array{added:int,updated:int,unchanged:int,duplicates:int,skipped:int}
      */
-    public function ingest(array $rows, int $companyId, string $source): array
+    public function ingest(array $rows, int $companyId, string $source, int $startRow = 2): array
     {
-        $rows = array_values(array_filter($rows, fn ($r) => is_array($r) && trim(implode('', array_map('strval', $r))) !== ''));
+        $startRow = max(2, $startRow);
+        $rows = array_filter($rows, fn ($r) => is_array($r) && trim(implode('', array_map('strval', $r))) !== '');
         if (count($rows) < 2) {
             throw new RuntimeException(__('الملف فارغ أو فيه صف العناوين فقط.'));
         }
@@ -51,24 +58,51 @@ class CandidateIngest
             throw new RuntimeException(__('الملف أكبر من الحد المسموح (:max صف).', ['max' => self::MAX_ROWS]));
         }
 
-        $map = $this->mapHeaders(array_shift($rows));
+        $headerRow = null;
+        $header = [];
+        foreach ($rows as $rowNo => $row) {
+            $headerRow = $rowNo;
+            $header = $row;
+            break;
+        }
+        $map = $this->mapHeaders($header);
         if (! isset($map['name'])) {
             throw new RuntimeException(__('ماقدرتش ألاقي عمود الاسم. اكتب في الصف الأول عناوين الأعمدة، وعمود اسمه «الاسم».'));
+        }
+
+        $dataRows = array_filter($rows, fn ($rowNo) => $rowNo > $headerRow && $rowNo >= $startRow, ARRAY_FILTER_USE_KEY);
+        if ($dataRows === []) {
+            throw new RuntimeException(__('مفيش صفوف بيانات من الصف :n. غيّر رقم البداية أو شيله.', ['n' => $startRow]));
         }
 
         $jobs = RecruitmentJob::query()->where('company_id', $companyId)->get()
             ->mapWithKeys(fn ($j) => [mb_strtolower(trim($j->title)) => $j->id]);
 
-        $existing = RecruitmentCandidate::query()->where('company_id', $companyId)->get(['phone_key', 'email']);
-        $phones = $existing->pluck('phone_key')->filter()->flip()->all();
-        $emails = $existing->pluck('email')->filter()->map(fn ($e) => mb_strtolower($e))->flip()->all();
+        $existing = RecruitmentCandidate::query()->where('company_id', $companyId)->get([
+            'id', 'full_name', 'phone', 'phone_key', 'email', 'stage', 'recruitment_job_id',
+            'cv_path', 'cv_name', 'notes', 'employee_id',
+        ]);
+        $phones = [];
+        $emails = [];
+        foreach ($existing as $candidate) {
+            if ($candidate->phone_key) {
+                $phones[$candidate->phone_key] = $candidate;
+            }
+            if ($candidate->email) {
+                $emails[mb_strtolower($candidate->email)] = $candidate;
+            }
+        }
 
-        $added = $duplicates = $skipped = 0;
-        foreach ($rows as $row) {
+        $added = $updated = $unchanged = $duplicates = $skipped = 0;
+        $seenPhones = [];
+        $seenEmails = [];
+
+        foreach ($dataRows as $row) {
+            $cell = fn (string $k): string => isset($map[$k]) ? trim((string) ($row[$map[$k]] ?? '')) : '';
             $name = trim((string) ($row[$map['name']] ?? ''));
-            $phone = isset($map['phone']) ? trim((string) ($row[$map['phone']] ?? '')) : '';
-            $email = isset($map['email']) ? trim((string) ($row[$map['email']] ?? '')) : '';
-            $jobText = isset($map['job']) ? trim((string) ($row[$map['job']] ?? '')) : '';
+            $phone = $cell('phone');
+            $email = $cell('email');
+            $jobText = $cell('job');
             if ($name === '' || in_array(mb_strtolower($name), self::JUNK_NAMES, true)) {
                 $skipped++;
                 continue;
@@ -81,11 +115,13 @@ class CandidateIngest
                 $phoneKey = null;
             }
             $emailKey = $email !== '' ? mb_strtolower($email) : null;
-            if (($phoneKey !== null && isset($phones[$phoneKey])) || ($emailKey !== null && isset($emails[$emailKey]))) {
+
+            // The same person twice inside one file: the first row already carried it.
+            if (($phoneKey !== null && isset($seenPhones[$phoneKey])) || ($emailKey !== null && isset($seenEmails[$emailKey]))) {
                 $duplicates++;
                 continue;
             }
-            $cell = fn (string $k): string => isset($map[$k]) ? trim((string) ($row[$map[$k]] ?? '')) : '';
+
             $cvUrl = $this->cvUrl($cell('cv'));
             $statusKey = mb_strtolower(preg_replace('/[\s_\-]+/u', '', $cell('status')));
             $stage = self::STATUS_STAGES[$statusKey] ?? 'applied';
@@ -100,29 +136,134 @@ class CandidateIngest
                 $noteParts[] = $cell('hrnotes');
             }
             $jobId = $jobText !== '' ? ($jobs[mb_strtolower($jobText)] ?? null) : null;
-            RecruitmentCandidate::create([
-                'company_id' => $companyId,
-                'recruitment_job_id' => $jobId,
-                'full_name' => mb_substr($name, 0, 190),
-                'phone' => $phone !== '' ? mb_substr($phone, 0, 50) : null,
-                'phone_key' => $phoneKey,
-                'email' => $email !== '' ? mb_substr($email, 0, 190) : null,
-                'stage' => $stage,
-                'source' => $source,
-                'cv_path' => $cvUrl,
-                'cv_name' => $cvUrl !== null ? mb_substr($name . ' - CV', 0, 255) : null,
-                'notes' => $this->joinNotes(($jobText !== '' && $jobId === null) ? __('الوظيفة المذكورة في الملف:') . ' ' . $jobText : null, $noteParts),
-            ]);
+            $notes = $this->joinNotes(($jobText !== '' && $jobId === null) ? __('الوظيفة المذكورة في الملف:') . ' ' . $jobText : null, $noteParts);
+
+            $candidate = ($phoneKey !== null && isset($phones[$phoneKey]))
+                ? $phones[$phoneKey]
+                : (($emailKey !== null && isset($emails[$emailKey])) ? $emails[$emailKey] : null);
+
+            if ($candidate === null) {
+                $candidate = RecruitmentCandidate::create([
+                    'company_id' => $companyId,
+                    'recruitment_job_id' => $jobId,
+                    'full_name' => mb_substr($name, 0, 190),
+                    'phone' => $phone !== '' ? mb_substr($phone, 0, 50) : null,
+                    'phone_key' => $phoneKey,
+                    'email' => $email !== '' ? mb_substr($email, 0, 190) : null,
+                    'stage' => $stage,
+                    'source' => $source,
+                    'cv_path' => $cvUrl,
+                    'cv_name' => $cvUrl !== null ? mb_substr($name . ' - CV', 0, 255) : null,
+                    'notes' => $notes,
+                ]);
+                $added++;
+            } else {
+                $changes = $this->changesFor($candidate, [
+                    'name' => $name,
+                    'job_id' => $jobId,
+                    'phone' => $phone !== '' ? $phone : null,
+                    'phone_key' => $phoneKey,
+                    'email' => $email !== '' ? $email : null,
+                    'stage' => $stage,
+                    'cv_url' => $cvUrl,
+                    'notes' => $notes,
+                ]);
+                if ($changes !== []) {
+                    $candidate->update($changes);
+                    $updated++;
+                } else {
+                    $unchanged++;
+                }
+            }
+
+            if ($candidate->phone_key) {
+                $phones[$candidate->phone_key] = $candidate;
+            }
+            if ($candidate->email) {
+                $emails[mb_strtolower($candidate->email)] = $candidate;
+            }
             if ($phoneKey !== null) {
-                $phones[$phoneKey] = true;
+                $seenPhones[$phoneKey] = true;
             }
             if ($emailKey !== null) {
-                $emails[$emailKey] = true;
+                $seenEmails[$emailKey] = true;
             }
-            $added++;
         }
 
-        return ['added' => $added, 'duplicates' => $duplicates, 'skipped' => $skipped];
+        return ['added' => $added, 'updated' => $updated, 'unchanged' => $unchanged, 'duplicates' => $duplicates, 'skipped' => $skipped];
+    }
+
+    /**
+     * What a matching row changes on an existing candidate. Empty when the row
+     * says nothing new. A field is only written when the sheet actually has a
+     * value for it, so a sync never blanks data that is already on the card.
+     *
+     * @param array{name:string,job_id:?int,phone:?string,phone_key:?string,email:?string,stage:string,cv_url:?string,notes:?string} $in
+     * @return array<string, mixed>
+     */
+    private function changesFor(RecruitmentCandidate $candidate, array $in): array
+    {
+        $changes = [];
+
+        if ($in['name'] !== '' && $in['name'] !== (string) $candidate->full_name) {
+            $changes['full_name'] = mb_substr($in['name'], 0, 190);
+        }
+        if ($in['job_id'] !== null && (int) $in['job_id'] !== (int) $candidate->recruitment_job_id) {
+            $changes['recruitment_job_id'] = $in['job_id'];
+        }
+        // A missing phone or email is filled from the sheet; one already on the card is kept.
+        if ($in['phone'] !== null && (string) $candidate->phone === '') {
+            $changes['phone'] = mb_substr($in['phone'], 0, 50);
+            $changes['phone_key'] = $in['phone_key'];
+        }
+        if ($in['email'] !== null && (string) $candidate->email === '') {
+            $changes['email'] = mb_substr($in['email'], 0, 190);
+        }
+        $stage = $this->stageAfter($candidate, $in['stage']);
+        if ($stage !== null) {
+            $changes['stage'] = $stage;
+        }
+        if ($in['cv_url'] !== null && $in['cv_url'] !== (string) $candidate->cv_path) {
+            $changes['cv_path'] = $in['cv_url'];
+            $changes['cv_name'] = mb_substr($in['name'] . ' - CV', 0, 255);
+        }
+        if ($in['notes'] !== null && $in['notes'] !== (string) $candidate->notes && $this->ownNotes((string) $candidate->notes)) {
+            $changes['notes'] = $in['notes'];
+        }
+
+        return $changes;
+    }
+
+    /**
+     * The stage the sheet may set, or null to leave the card where the user put it.
+     * The sheet moves a card forward only: to interview from applied/screening, or
+     * to rejected while the candidate is still in process. It never pulls a card
+     * back, never reopens a rejected one, and never touches offer or hired.
+     */
+    private function stageAfter(RecruitmentCandidate $candidate, string $incoming): ?string
+    {
+        if ($candidate->employee_id || in_array($candidate->stage, ['offer', 'hired', 'rejected'], true) || $incoming === $candidate->stage) {
+            return null;
+        }
+        if ($incoming === 'rejected') {
+            return 'rejected';
+        }
+        if ($incoming === 'interview' && in_array($candidate->stage, ['applied', 'screening'], true)) {
+            return 'interview';
+        }
+        return null;
+    }
+
+    /**
+     * True when the stored notes are notes this importer wrote (or nothing), so
+     * refreshing them cannot wipe something the user typed on the card.
+     */
+    private function ownNotes(string $notes): bool
+    {
+        $notes = trim($notes);
+        return $notes === ''
+            || str_starts_with($notes, __('المصدر:'))
+            || str_starts_with($notes, __('الوظيفة المذكورة في الملف:'));
     }
 
     private function joinNotes(?string $job, array $parts): ?string

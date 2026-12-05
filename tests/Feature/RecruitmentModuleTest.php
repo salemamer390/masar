@@ -161,17 +161,63 @@ class RecruitmentModuleTest extends TestCase
         $this->assertNull($cand->fresh()->employee_id);
     }
 
-    public function test_excel_csv_import_adds_new_and_skips_duplicates(): void
+    public function test_excel_csv_import_adds_new_and_updates_matching_candidates(): void
     {
-        $this->candidate($this->a, 'Existing', 'applied', '+20 101 111 2222');
+        $existing = $this->candidate($this->a, 'Existing', 'applied', '+20 101 111 2222');
         $this->candidate($this->b, 'Other Company Same Phone', 'applied', '01033334444');
         $csv = "الاسم,التليفون,البريد,الوظيفة\nExisting Again,01011112222,,\nNew One,01033334444,new@example.test,\nNew One Dup,,NEW@example.test,\n,01055556666,,\nNew Two,01077778888,,Cook\n";
         $file = UploadedFile::fake()->createWithContent('c.csv', $csv);
         $this->actingAs($this->userA)->post(route('recruitment.candidates.import'), ['file' => $file])->assertSessionHasNoErrors();
         $names = RecruitmentCandidate::pluck('full_name')->sort()->values()->all();
-        $this->assertSame(['Existing', 'New One', 'New Two'], $names);
+        $this->assertSame(['Existing Again', 'New One', 'New Two'], $names);
+        // The row with the same phone updated the existing candidate instead of adding one.
+        $this->assertSame('Existing Again', $existing->fresh()->full_name);
         $this->assertSame('excel', RecruitmentCandidate::where('full_name', 'New One')->value('source'));
         $this->assertSame(1, RecruitmentCandidate::withoutGlobalScopes()->where('company_id', $this->b->id)->count());
+    }
+
+    public function test_sheet_sync_updates_matching_candidates_but_never_pulls_a_stage_back(): void
+    {
+        $sheets = [
+            "Candidate,Phone,Interview Status\nAya,01111111111,Not Scheduled\nOmar,01222222222,Scheduled\nMona,01333333333,Rejected\n",
+            "Candidate,Phone,Interview Status\nAya Ali,01111111111,Not Scheduled\nOmar,01222222222,Interviewed\nMona,01333333333,Scheduled\n",
+        ];
+        Http::fake(['docs.google.com/*' => function () use (&$sheets) {
+            return Http::response(array_shift($sheets) ?? '', 200, ['Content-Type' => 'text/csv']);
+        }]);
+        $url = 'https://docs.google.com/spreadsheets/d/e/2PACX-upd123/pub?output=csv';
+        $this->actingAs($this->userA)->post(route('recruitment.sheet.sync'), ['url' => $url])->assertSessionHas('toast');
+        $this->assertSame(3, RecruitmentCandidate::count());
+
+        $aya = RecruitmentCandidate::where('full_name', 'Aya')->firstOrFail();
+        $omar = RecruitmentCandidate::where('full_name', 'Omar')->firstOrFail();
+        $mona = RecruitmentCandidate::where('full_name', 'Mona')->firstOrFail();
+        $this->assertSame('applied', $aya->stage);
+        $this->assertSame('interview', $omar->stage);
+        $this->assertSame('rejected', $mona->stage);
+
+        // The user drags Aya forward to offer; the sheet still says Not Scheduled.
+        $aya->update(['stage' => 'offer']);
+
+        $this->actingAs($this->userA)->post(route('recruitment.sheet.sync'))->assertSessionHas('toast');
+        $this->assertSame(3, RecruitmentCandidate::count());
+        $this->assertSame('Aya Ali', $aya->fresh()->full_name);
+        $this->assertSame('offer', $aya->fresh()->stage);
+        $this->assertSame('interview', $omar->fresh()->stage);
+        // A rejected candidate is not reopened by a later status change in the sheet.
+        $this->assertSame('rejected', $mona->fresh()->stage);
+    }
+
+    public function test_sheet_sync_can_start_from_a_chosen_row(): void
+    {
+        $csv = "Candidate,Phone\nOld One,01100000001\nOld Two,01100000002\nNew Three,01100000003\n";
+        Http::fake(['docs.google.com/*' => Http::response($csv, 200, ['Content-Type' => 'text/csv'])]);
+        $url = 'https://docs.google.com/spreadsheets/d/e/2PACX-row123/pub?output=csv';
+        $this->actingAs($this->userA)->post(route('recruitment.sheet.sync'), ['url' => $url, 'start_row' => 4])->assertSessionHas('toast');
+        $this->assertSame(['New Three'], RecruitmentCandidate::pluck('full_name')->all());
+        // A start row past the end of the sheet is a clear error, not an empty import.
+        $this->actingAs($this->userA)->post(route('recruitment.sheet.sync'), ['start_row' => 50])->assertSessionHas('error');
+        $this->assertSame(1, RecruitmentCandidate::count());
     }
 
     public function test_sheet_sync_reads_published_csv_and_is_repeatable(): void
