@@ -15,7 +15,7 @@ class RecruitmentCandidate extends Model
 
     protected $table = 'recruitment_candidates';
     protected $fillable = [
-        'company_id', 'recruitment_job_id', 'full_name', 'phone', 'phone_key', 'email', 'stage', 'source',
+        'company_id', 'recruitment_job_id', 'full_name', 'position_title', 'phone', 'phone_key', 'email', 'stage', 'source',
         'cv_path', 'cv_name', 'notes', 'employee_id', 'hired_at',
     ];
     protected $casts = ['hired_at' => 'datetime'];
