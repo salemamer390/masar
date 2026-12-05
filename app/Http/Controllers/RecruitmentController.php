@@ -117,13 +117,16 @@ class RecruitmentController extends Controller
         $old = $candidate->cv_path;
         $path = $file->store("recruitment/{$candidate->company_id}/cv", 'local');
         $candidate->update(['cv_path' => $path, 'cv_name' => mb_substr($file->getClientOriginalName(), 0, 255)]);
-        if ($old && $old !== $path) {
+        if ($old && $old !== $path && ! preg_match('#^https://#i', $old)) {
             Storage::disk('local')->delete($old);
         }
     }
 
     public function cv(RecruitmentCandidate $candidate)
     {
+        if ($candidate->cv_path && preg_match('#^https://#i', $candidate->cv_path)) {
+            return redirect()->away($candidate->cv_path);
+        }
         abort_unless($candidate->cv_path && Storage::disk('local')->exists($candidate->cv_path), 404);
         $ext = pathinfo($candidate->cv_path, PATHINFO_EXTENSION);
         return Storage::disk('local')->download($candidate->cv_path, 'CV-' . $candidate->id . ($ext ? '.' . $ext : ''));
@@ -136,7 +139,7 @@ class RecruitmentController extends Controller
             RecruitmentInterview::where('candidate_id', $candidate->id)->delete();
             $candidate->delete();
         });
-        if ($candidate->cv_path) {
+        if ($candidate->cv_path && ! preg_match('#^https://#i', $candidate->cv_path)) {
             Storage::disk('local')->delete($candidate->cv_path);
         }
         return back()->with('toast', __('تم حذف المرشح.'));
@@ -191,7 +194,7 @@ class RecruitmentController extends Controller
         }
         try {
             $csvUrl = $fetcher->csvUrl($url);
-            $result = $ingest->ingest($fetcher->fetchRows($csvUrl), $companyId, 'sheet');
+            $result = $ingest->ingest($fetcher->fetchRowsWithLinks($csvUrl), $companyId, 'sheet');
             $message = $this->importMessage($result);
             $status = 'toast';
         } catch (RuntimeException $e) {

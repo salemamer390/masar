@@ -81,4 +81,104 @@ class GoogleSheetFetcher
             @unlink($csv);
         }
     }
+
+    /**
+     * Same rows as fetchRows(), but the CV link cells carry the real link instead of the
+     * label shown in the cell. A CSV export keeps only the label, so for a normal sheet link
+     * the .xlsx export is read as well. If that fails, the plain CSV rows are used.
+     *
+     * @return array<int, array<int, string>>
+     */
+    public function fetchRowsWithLinks(string $csvUrl): array
+    {
+        $csvRows = $this->fetchRows($csvUrl);
+        if (! preg_match('#^(https?://[^/]+/spreadsheets/d/[A-Za-z0-9_\-]+)/export\?format=csv&gid=0$#', $csvUrl, $m)) {
+            return $csvRows;
+        }
+        try {
+            $response = Http::timeout(30)->withOptions(['allow_redirects' => ['max' => 4]])->get($m[1] . '/export?format=xlsx&gid=0');
+            if (! $response->successful() || strlen($response->body()) > 8_000_000 || ! str_starts_with($response->body(), 'PK')) {
+                return $csvRows;
+            }
+            $tmp = tempnam(sys_get_temp_dir(), 'sheet') ?: throw new RuntimeException('tmp');
+            $xlsx = $tmp . '.xlsx';
+            rename($tmp, $xlsx);
+            try {
+                file_put_contents($xlsx, $response->body());
+                $links = $this->hyperlinks($xlsx);
+                $rows = (new \App\Services\Imports\SpreadsheetReader(CandidateIngest::MAX_ROWS + 5))->read($xlsx, 'xlsx');
+            } finally {
+                @unlink($xlsx);
+            }
+        } catch (\Throwable) {
+            return $csvRows;
+        }
+        if (! $links || ! $rows) {
+            return $csvRows;
+        }
+        $header = null;
+        foreach ($rows as $r) {
+            if (is_array($r) && trim(implode('', array_map('strval', $r))) !== '') {
+                $header = $r;
+                break;
+            }
+        }
+        $cvCol = null;
+        foreach ((array) $header as $i => $label) {
+            $t = mb_strtolower(preg_replace('/[\s_\-]+/u', '', trim((string) $label)));
+            if ($t !== '' && (str_contains($t, 'cv') || str_contains($t, 'resume') || str_contains($t, 'سيرة'))) {
+                $cvCol = $i;
+                break;
+            }
+        }
+        if ($cvCol === null) {
+            return $csvRows;
+        }
+        foreach ($links as [$row, $col, $url]) {
+            if ($col === $cvCol && isset($rows[$row])) {
+                $rows[$row][$cvCol] = $url;
+            }
+        }
+        return $rows;
+    }
+
+    /** @return array<int, array{0:int,1:int,2:string}> [row, column index, url] of cells with a link */
+    private function hyperlinks(string $xlsx): array
+    {
+        $zip = new \ZipArchive();
+        if ($zip->open($xlsx) !== true) {
+            return [];
+        }
+        try {
+            $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+            $rels = $zip->getFromName('xl/worksheets/_rels/sheet1.xml.rels');
+        } finally {
+            $zip->close();
+        }
+        if (! $sheet || ! $rels) {
+            return [];
+        }
+        $targets = [];
+        if (preg_match_all('#<Relationship\b[^>]*>#', $rels, $tags)) {
+            foreach ($tags[0] as $tag) {
+                if (preg_match('/\bId="([^"]+)"/', $tag, $id) && preg_match('/\bTarget="([^"]+)"/', $tag, $t)) {
+                    $targets[$id[1]] = html_entity_decode($t[1], ENT_QUOTES | ENT_XML1);
+                }
+            }
+        }
+        $out = [];
+        if (preg_match_all('#<hyperlink\b[^>]*>#', $sheet, $tags)) {
+            foreach ($tags[0] as $tag) {
+                if (! preg_match('/\br:id="([^"]+)"/', $tag, $rid) || ! preg_match('/\bref="([A-Z]+)(\d+)"/', $tag, $ref) || ! isset($targets[$rid[1]])) {
+                    continue;
+                }
+                $col = 0;
+                foreach (str_split($ref[1]) as $ch) {
+                    $col = $col * 26 + (ord($ch) - 64);
+                }
+                $out[] = [(int) $ref[2], $col - 1, $targets[$rid[1]]];
+            }
+        }
+        return $out;
+    }
 }

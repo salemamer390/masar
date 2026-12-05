@@ -16,11 +16,26 @@ class CandidateIngest
     public const MAX_ROWS = 2000;
 
     private const HEADERS = [
-        'name' => ['fullname', 'name', 'الاسم', 'اسم'],
+        'name' => ['fullname', 'name', 'candidate', 'الاسم', 'اسم', 'مرشح'],
         'phone' => ['phone', 'mobile', 'tel', 'whatsapp', 'تليفون', 'هاتف', 'موبايل', 'محمول', 'واتس', 'رقم'],
         'email' => ['email', 'mail', 'بريد', 'ايميل', 'إيميل'],
         'job' => ['job', 'position', 'role', 'وظيف', 'المسمى', 'المنصب'],
+        'cv' => ['cvlink', 'resume', 'cv', 'سيرة', 'سي في'],
+        'status' => ['interviewstatus', 'status', 'حالةالمقابلة', 'الحالة'],
+        'interview' => ['interviewdate', 'interview', 'موعد', 'تاريخالمقابلة'],
+        'hrnotes' => ['hrnotes', 'notes', 'note', 'ملاحظات'],
+        'origin' => ['source', 'المصدر'],
     ];
+
+    /** Interview status text in the sheet => board stage. */
+    private const STATUS_STAGES = [
+        'scheduled' => 'interview', 'interviewed' => 'interview',
+        'rejected' => 'rejected', 'noshow' => 'rejected', 'notscheduled' => 'applied',
+        'مجدولة' => 'interview', 'تمت' => 'interview', 'مرفوض' => 'rejected', 'لميحضر' => 'rejected',
+    ];
+
+    /** Names that are a job board or a mail sender, not a person (junk rows). */
+    private const JUNK_NAMES = ['linkedin', 'indeed', 'wuzzuf', 'facebook', 'whatsapp', 'gmail', 'referral'];
 
     /**
      * @param array<int, array<int, string>> $rows spreadsheet rows, first non-empty row is the header
@@ -54,7 +69,7 @@ class CandidateIngest
             $phone = isset($map['phone']) ? trim((string) ($row[$map['phone']] ?? '')) : '';
             $email = isset($map['email']) ? trim((string) ($row[$map['email']] ?? '')) : '';
             $jobText = isset($map['job']) ? trim((string) ($row[$map['job']] ?? '')) : '';
-            if ($name === '') {
+            if ($name === '' || in_array(mb_strtolower($name), self::JUNK_NAMES, true)) {
                 $skipped++;
                 continue;
             }
@@ -70,6 +85,20 @@ class CandidateIngest
                 $duplicates++;
                 continue;
             }
+            $cell = fn (string $k): string => isset($map[$k]) ? trim((string) ($row[$map[$k]] ?? '')) : '';
+            $cvUrl = $this->cvUrl($cell('cv'));
+            $statusKey = mb_strtolower(preg_replace('/[\s_\-]+/u', '', $cell('status')));
+            $stage = self::STATUS_STAGES[$statusKey] ?? 'applied';
+            $noteParts = [];
+            if ($cell('origin') !== '') {
+                $noteParts[] = __('المصدر:') . ' ' . $cell('origin');
+            }
+            if ($cell('interview') !== '') {
+                $noteParts[] = __('موعد المقابلة:') . ' ' . $cell('interview');
+            }
+            if ($cell('hrnotes') !== '') {
+                $noteParts[] = $cell('hrnotes');
+            }
             $jobId = $jobText !== '' ? ($jobs[mb_strtolower($jobText)] ?? null) : null;
             RecruitmentCandidate::create([
                 'company_id' => $companyId,
@@ -78,9 +107,11 @@ class CandidateIngest
                 'phone' => $phone !== '' ? mb_substr($phone, 0, 50) : null,
                 'phone_key' => $phoneKey,
                 'email' => $email !== '' ? mb_substr($email, 0, 190) : null,
-                'stage' => 'applied',
+                'stage' => $stage,
                 'source' => $source,
-                'notes' => ($jobText !== '' && $jobId === null) ? mb_substr(__('الوظيفة المذكورة في الملف:') . ' ' . $jobText, 0, 500) : null,
+                'cv_path' => $cvUrl,
+                'cv_name' => $cvUrl !== null ? mb_substr($name . ' - CV', 0, 255) : null,
+                'notes' => $this->joinNotes(($jobText !== '' && $jobId === null) ? __('الوظيفة المذكورة في الملف:') . ' ' . $jobText : null, $noteParts),
             ]);
             if ($phoneKey !== null) {
                 $phones[$phoneKey] = true;
@@ -92,6 +123,21 @@ class CandidateIngest
         }
 
         return ['added' => $added, 'duplicates' => $duplicates, 'skipped' => $skipped];
+    }
+
+    private function joinNotes(?string $job, array $parts): ?string
+    {
+        $all = array_values(array_filter(array_merge($job !== null ? [$job] : [], $parts), fn ($v) => $v !== ''));
+        return $all ? mb_substr(implode(' | ', $all), 0, 1000) : null;
+    }
+
+    /** A CV link is kept only when it is a real https link (never javascript: or a bare label). */
+    private function cvUrl(string $value): ?string
+    {
+        if ($value === '' || ! preg_match('#^https://[^\s]+$#i', $value) || strlen($value) > 500) {
+            return null;
+        }
+        return filter_var($value, FILTER_VALIDATE_URL) ? $value : null;
     }
 
     /** @return array<string,int> */

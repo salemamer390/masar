@@ -252,7 +252,7 @@ class CompanyErasureService
         foreach (DB::table('documents')->where(fn ($w) => $w->where('company_id', $c)->orWhereIn('employee_id', $empIds))->whereNotNull('file_path')->pluck('file_path') as $p) $add($p);
         foreach (DB::table('leaves')->where(fn ($w) => $w->where('company_id', $c)->orWhereIn('employee_id', $empIds))->whereNotNull('document_path')->pluck('document_path') as $p) $add($p);
         foreach (DB::table('movement_records')->where(fn ($w) => $w->where('company_id', $c)->orWhereIn('employee_id', $empIds))->whereNotNull('attachment_path')->pluck('attachment_path') as $p) $add($p);
-        foreach (DB::table('recruitment_candidates')->where('company_id', $c)->whereNotNull('cv_path')->pluck('cv_path') as $p) $add($p);
+        foreach (DB::table('recruitment_candidates')->where('company_id', $c)->whereNotNull('cv_path')->where('cv_path', 'not like', 'https://%')->pluck('cv_path') as $p) $add($p);
         $add("recruitment/{$c}", 'dir');
         foreach ($empIds as $id) {
             foreach (["employees/{$id}", "documents/{$id}", "leave-documents/{$id}"] as $dir) $add($dir, 'dir');

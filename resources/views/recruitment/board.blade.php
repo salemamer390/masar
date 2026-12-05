@@ -184,7 +184,7 @@
     $('dStage').textContent = c.stage_label;
     $('dRating').textContent = c.rating ? '★'.repeat(c.rating) + '☆'.repeat(5 - c.rating) : '—';
     const cv = $('dCv'); cv.textContent = '';
-    if (c.has_cv) { const a = document.createElement('a'); a.href = base + '/' + c.id + '/cv'; a.textContent = c.cv_name || 'CV'; cv.appendChild(a); } else cv.textContent = '—';
+    if (c.has_cv) { const a = document.createElement('a'); a.href = base + '/' + c.id + '/cv'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = c.cv_name || 'CV'; cv.appendChild(a); } else cv.textContent = '—';
     $('dNote').textContent = c.interview_note || ''; $('dNoteBox').style.display = c.interview_note ? '' : 'none';
     $('dNotes').textContent = c.notes || ''; $('dNotesBox').style.display = c.notes ? '' : 'none';
     const hire = $('hireForm');
