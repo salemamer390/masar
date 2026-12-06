@@ -562,6 +562,35 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
             ->name('organization.update');
     });
 
+    // Recruitment: jobs, candidates board, interviews, hire as employee.
+    // Viewing needs employees.view, changes need employees.edit, hiring needs employees.create.
+    Route::prefix('recruitment')->name('recruitment.')->group(function () {
+        $c = \App\Http\Controllers\RecruitmentController::class;
+        Route::middleware('permission:employees.view')->group(function () use ($c) {
+            Route::get('/', [$c, 'board'])->name('board');
+            Route::get('/jobs', [$c, 'jobs'])->name('jobs');
+            Route::get('/interviews', [$c, 'interviews'])->name('interviews');
+            Route::get('/candidates/{candidate}/cv', [$c, 'cv'])->name('candidates.cv');
+        });
+        Route::middleware('permission:employees.edit')->group(function () use ($c) {
+            Route::post('/candidates', [$c, 'storeCandidate'])->name('candidates.store');
+            Route::post('/candidates/import', [$c, 'importFile'])->name('candidates.import');
+            Route::put('/candidates/{candidate}', [$c, 'updateCandidate'])->name('candidates.update');
+            Route::patch('/candidates/{candidate}/stage', [$c, 'moveStage'])->name('candidates.stage');
+            Route::delete('/candidates/{candidate}', [$c, 'destroyCandidate'])->name('candidates.destroy');
+            Route::post('/sheet/sync', [$c, 'syncSheet'])->middleware('throttle:12,1')->name('sheet.sync');
+            Route::delete('/sheet', [$c, 'removeSheet'])->name('sheet.destroy');
+            Route::post('/jobs', [$c, 'storeJob'])->name('jobs.store');
+            Route::put('/jobs/{job}', [$c, 'updateJob'])->name('jobs.update');
+            Route::patch('/jobs/{job}/toggle', [$c, 'toggleJob'])->name('jobs.toggle');
+            Route::post('/interviews', [$c, 'storeInterview'])->name('interviews.store');
+            Route::put('/interviews/{interview}', [$c, 'updateInterview'])->name('interviews.update');
+            Route::post('/interviews/{interview}/evaluate', [$c, 'evaluateInterview'])->name('interviews.evaluate');
+            Route::patch('/interviews/{interview}/cancel', [$c, 'cancelInterview'])->name('interviews.cancel');
+        });
+        Route::post('/candidates/{candidate}/hire', [$c, 'hire'])->middleware('permission:employees.create')->name('candidates.hire');
+    });
+
     // Discipline & Penalties
     Route::prefix('discipline')->name('discipline.')->group(function () {
         Route::get('/', [PenaltyController::class, 'index'])

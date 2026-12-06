@@ -32,6 +32,7 @@
   
   @stack('styles')
   <link href="{{ asset('dark-mode.css') }}?v={{ @filemtime(public_path('dark-mode.css')) }}" rel="stylesheet">
+  <link href="{{ asset('css/recruitment.css') }}?v={{ @filemtime(public_path('css/recruitment.css')) }}" rel="stylesheet">
   @unless($isRtlInterface)
   <link href="{{ asset('ltr.css') }}?v={{ @filemtime(public_path('ltr.css')) }}" rel="stylesheet">
   @endunless
