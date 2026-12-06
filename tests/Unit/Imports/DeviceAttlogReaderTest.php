@@ -87,6 +87,39 @@ class DeviceAttlogReaderTest extends TestCase
         $this->assertSame('32,"2026-10-01 09:37:39",0', $lines[1]);
     }
 
+    public function test_a_limited_parse_keeps_a_sample_but_counts_the_whole_file(): void
+    {
+        $lines = '';
+        for ($pin = 1; $pin <= 50; $pin++) {
+            $lines .= "{$pin}\t2026-10-01 09:00:00\t0\t1\t0\t0\n";
+        }
+
+        $parsed = (new DeviceAttlogReader())->parse($this->attlog($lines), 3);
+
+        $this->assertSame(50, $parsed['punches'], 'The counts must cover the whole file.');
+        $this->assertSame(50, $parsed['pins']);
+        $this->assertCount(4, $parsed['rows'], 'The header plus the three sample rows stay in memory.');
+    }
+
+    public function test_parse_to_csv_streams_every_punch_and_keeps_a_sample(): void
+    {
+        $lines = '';
+        for ($pin = 1; $pin <= 500; $pin++) {
+            $lines .= "{$pin}\t2026-10-01 09:00:00\t0\t1\t0\t0\r\n";
+        }
+        $reader = new DeviceAttlogReader();
+        $csv = tempnam(sys_get_temp_dir(), 'attcsv') . '.csv';
+
+        $stats = $reader->parseToCsv($this->attlog($lines), $csv, 2);
+
+        $this->assertSame(500, $stats['punches']);
+        $this->assertCount(3, $stats['rows'], 'Header plus the two sample rows.');
+        $written = array_values(array_filter(explode("\n", (string) file_get_contents($csv))));
+        $this->assertCount(501, $written, 'Every punch must reach the CSV the preview re-reads.');
+        $this->assertStringContainsString('500,', $written[500]);
+        @unlink($csv);
+    }
+
     public function test_punch_states_follow_the_existing_device_convention(): void
     {
         $this->assertFalse(DeviceAttlogReader::isOutbound(0));
