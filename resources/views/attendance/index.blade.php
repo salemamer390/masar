@@ -391,7 +391,7 @@ $recordModels = $attendances->getCollection()->pluck('model')->filter()->values(
     <div class="modal fade attendance-import-modal" id="attendanceImportModal" tabindex="-1" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down"><div class="modal-content odir-import">
         <div class="modal-header"><h5 class="modal-title"><i class="bi bi-file-earmark-spreadsheet me-2"></i>استيراد سجلات الحضور</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="إغلاق"></button></div>
-        <form method="POST" action="{{ route('attendance.import.preview') }}" enctype="multipart/form-data">
+        <form method="POST" action="{{ route('attendance.import.preview') }}" enctype="multipart/form-data" data-allow-duplicate-submit="true">
           @csrf
           <div class="modal-body">
             <div class="import-stepper mb-4"><span class="text-primary"><b class="step-number">1</b>رفع الملف</span><span><b class="step-number">2</b>الأوراق</span><span><b class="step-number">3</b>المراجعة</span><span><b class="step-number">4</b>النتيجة</span></div>
@@ -429,6 +429,16 @@ $recordModels = $attendances->getCollection()->pluck('model')->filter()->values(
   const label = modal.querySelector('[data-att-progress-label]');
   const errBox = modal.querySelector('[data-att-error]');
   const submitBtn = form.querySelector('button[type=submit]');
+  // The page-wide submit handler swaps every submit button for a «جارٍ الحفظ»
+  // spinner and only restores it on a real page load. This modal uploads in the
+  // background and never navigates, so it owns the button state itself.
+  const submitIdleHtml = submitBtn.innerHTML;
+  const resetSubmit = () => {
+    submitBtn.innerHTML = submitIdleHtml;
+    delete submitBtn.dataset.originalText;
+    delete submitBtn.dataset.masarOriginalText;
+    submitBtn.disabled = !(activeInput && activeInput.files && activeInput.files.length);
+  };
   const showErr = (m) => { errBox.hidden = !m; errBox.textContent = m || ''; };
   const dropzoneOptions = { maxBytes: 20 * 1024 * 1024, i18n: { title: @js(__('اسحب الملف وأفلته هنا، أو اضغط للاختيار')), badType: @js(__('نوع الملف غير مدعوم. المسموح: ')), tooBig: @js(__('الملف أكبر من الحجم المسموح (')), oneFile: @js(__('ارفع ملفًا واحدًا فقط.')) } };
   let activeInput = null;
@@ -444,7 +454,7 @@ $recordModels = $attendances->getCollection()->pluck('model')->filter()->values(
     });
     activeInput = null; sourceField.value = '';
     choiceBox.hidden = false; pickedBox.hidden = true;
-    showPicked(''); showErr('');
+    showPicked(''); showErr(''); resetSubmit();
   };
   const chooseSource = (source) => {
     const isDevice = source === 'device';
@@ -466,6 +476,8 @@ $recordModels = $attendances->getCollection()->pluck('model')->filter()->values(
     showPicked(el.files && el.files[0] ? el.files[0].name : '');
   }));
   modal.addEventListener('hidden.bs.modal', resetChoice);
+  // Opening always starts clean at step 1, whatever the last attempt left behind.
+  modal.addEventListener('show.bs.modal', resetChoice);
   form.addEventListener('submit', (e) => {
     if (!window.XMLHttpRequest || !window.FormData) return;
     e.preventDefault();
@@ -485,7 +497,7 @@ $recordModels = $attendances->getCollection()->pluck('model')->filter()->values(
       bar.value = p; label.textContent = @js(__('رفع الملف: ')) + p + @js(__('٪'));
     };
     xhr.upload.onload = () => { bar.removeAttribute('value'); label.textContent = @js(__('اكتمل الرفع. جارٍ فحص الملف على الخادم...')); };
-    const done = () => { panel.hidden = true; submitBtn.disabled = false; };
+    const done = () => { panel.hidden = true; resetSubmit(); };
     xhr.onerror = xhr.onabort = xhr.ontimeout = () => { done(); showErr(@js(__('تعذر الاتصال بالخادم. تحقق من الاتصال وحاول مرة أخرى.'))); };
     xhr.onload = () => {
       done();
