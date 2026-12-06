@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 /**
@@ -40,6 +41,12 @@ class Invite extends Model
     public function invitedCompanies(): HasMany
     {
         return $this->hasMany(Company::class, 'invited_by_invite_id');
+    }
+
+    /** The signup-page request this code was created for, if any. */
+    public function inviteRequest(): HasOne
+    {
+        return $this->hasOne(InviteRequest::class);
     }
 
     public function creator(): BelongsTo

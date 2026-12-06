@@ -337,10 +337,11 @@
    <div class="section-toolbar"><div><h2>{{ __('كل أكواد الدعوة') }}</h2><p>{{ __('أكوادك وأكواد الشركات، وحالة كل كود.') }}</p></div></div>
    <div class="table-scroll"><table><thead><tr><th>{{ __('الكود') }}</th><th>{{ __('المصدر') }}</th><th>{{ __('ملاحظة') }}</th><th>{{ __('الاستخدام') }}</th><th>{{ __('الحالة') }}</th><th>{{ __('أنشأها') }}</th><th></th></tr></thead><tbody>
 @forelse(($inviteRows ?? collect()) as $invite)
+@php $inviteReq = $invite->relationLoaded('inviteRequest') ? $invite->inviteRequest : null; @endphp
 <tr>
  <td><code dir="ltr">{{ $invite->code }}</code></td>
  <td>{{ $invite->company?->name ?? __('المالك') }}</td>
- <td>{{ $invite->note ?: '—' }}@if($invite->email)<br><small class="muted" dir="ltr">{{ $invite->email }}</small>@endif</td>
+ <td>{{ $invite->note ?: '—' }}@if($invite->email)<br><small class="muted" dir="ltr">{{ $invite->email }}</small>@endif@if($inviteReq)<br><small class="muted" dir="ltr">{{ $inviteReq->phone }}</small><br><small class="muted">{{ __('وقت الطلب:') }} {{ $inviteReq->created_at?->format('d/m/Y H:i') }}</small>@endif</td>
  <td><span dir="ltr">{{ $invite->uses }} / {{ $invite->max_uses }}</span></td>
  <td><span class="owner-status {{ $invite->statusKey() === 'active' ? 'approved' : ($invite->statusKey() === 'used' ? 'pending' : 'rejected') }}">{{ $invite->statusLabel() }}</span></td>
  <td>{{ $invite->created_at?->format('d/m/Y') }}@if($invite->invitedCompanies->isNotEmpty())<br><small class="muted">{{ __('انضم:') }} {{ $invite->invitedCompanies->pluck('name')->take(2)->implode('، ') }}@if($invite->invitedCompanies->count() > 2) {{ __('وغيرها') }}@endif</small>@endif</td>
