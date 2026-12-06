@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\NotDisposableEmail;
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -80,11 +81,15 @@ class AuthController extends Controller
     {
         $inviteOnly = $invites->inviteOnly();
 
+        if (\App\Support\SignupDeviceLimit::reached($request)) {
+            return back()->withErrors(['registration' => __('تم الوصول إلى الحد الأقصى لعدد الحسابات المسموح بإنشائها من هذا الجهاز (3 حسابات). للمساعدة تواصل مع الدعم.')])->withInput($request->except(['password', 'password_confirmation']));
+        }
+
         $data = $request->validate([
             'company_name' => ['required', 'string', 'max:190'],
             'owner_name' => ['required', 'string', 'max:150'],
             'employee_count' => ['nullable', 'integer', 'min:1', 'max:1000'],
-            'email' => ['required', 'email', 'max:190', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:190', new NotDisposableEmail(), 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'phone' => ['nullable', 'string', 'max:50'],
             'terms_accepted' => ['accepted'],
@@ -159,6 +164,7 @@ class AuthController extends Controller
                 'role_id' => $role->id,
                 'company_id' => $company->id,
                 'is_active' => true,
+                'email_confirm_deadline_at' => now()->addDays(\App\Support\EmailConfirmation::GRACE_DAYS),
             ]);
 
             if ($invite) {
@@ -171,10 +177,18 @@ class AuthController extends Controller
             return $user;
         });
 
+        $deviceToken = \App\Support\SignupDeviceLimit::record($request, $user->id);
+
+        $user->sendEmailVerificationNotification(true);
+
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('dashboard')->with('toast', __('تم إنشاء الشركة وحساب مديرها وتفعيل الباقة المناسبة بنجاح.'));
+        $response = redirect()->route('dashboard')->with('toast', __('تم إنشاء الشركة وحساب مديرها وتفعيل الباقة المناسبة بنجاح.'));
+
+        return $deviceToken
+            ? $response->withCookie(cookie(\App\Support\SignupDeviceLimit::COOKIE, $deviceToken, 60 * 24 * 365 * 5, '/', null, $request->isSecure(), true))
+            : $response;
     }
 
     public function logout(Request $request)
@@ -216,6 +230,11 @@ class AuthController extends Controller
                     'password' => Hash::make($password),
                     'remember_token' => Str::random(60),
                 ])->save();
+                // Opening the reset link proves the owner reads this mailbox.
+                if (!$user->hasVerifiedEmail()) {
+                    $user->markEmailAsVerified();
+                }
+                $user->sendPasswordChangedNotification();
             }
         );
 

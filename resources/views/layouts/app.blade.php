@@ -7,10 +7,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16.png') }}?v=2">
-  <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32.png') }}?v=2">
-  <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v=2">
-  <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/apple-touch-180.png') }}?v=2">
+  <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16.png') }}?v=3">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32.png') }}?v=3"><link rel="icon" type="image/png" sizes="48x48" href="{{ asset('images/favicon-48.png') }}?v=3"><link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192.png') }}?v=3">
+  <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v=3">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/apple-touch-180.png') }}?v=3">
   @include('components.pwa-head')
   <title>{{ config('app.brand', 'ODIR HR') }} — @yield('title', __('إدارة الموارد البشرية'))</title>
   
@@ -58,6 +58,14 @@
           <i class="bi {{ $persistentAlertType === 'danger' ? 'bi-exclamation-triangle-fill' : ($persistentAlertType === 'warning' ? 'bi-exclamation-circle-fill' : 'bi-check-circle-fill') }}"></i>
           <span>{{ $persistentAlertMessage }}</span>
           <button type="button" class="global-alert-close" aria-label="{{ __('إغلاق') }}" onclick="this.closest('.global-alert')?.remove()"><i class="bi bi-x-lg"></i></button>
+        </div>
+      @endif
+      @if(auth()->check() && auth()->user()->emailConfirmationPending())
+        @php $daysLeft = auth()->user()->emailConfirmationDaysLeft(); @endphp
+        <div class="global-alert global-alert-warning email-confirm-alert" role="alert">
+          <i class="bi bi-envelope-exclamation-fill"></i>
+          <span><strong>{{ __('أكّد بريدك الإلكتروني.') }}</strong> {{ $daysLeft <= 1 ? __('سيتم إغلاق حسابك خلال يوم واحد إذا لم تؤكده.') : __('سيتم إغلاق حسابك خلال :days أيام إذا لم تؤكده.', ['days' => $daysLeft]) }} {{ __('أرسلنا لك رابط التأكيد، وإذا لم تجده افحص مجلد الرسائل غير المرغوبة (Spam). بياناتك لا تُحذف.') }}</span>
+          <form method="POST" action="{{ route('verification.send') }}" class="m-0">@csrf<button type="submit" class="btn btn-sm btn-outline-dark">{{ __('إعادة إرسال الرابط') }}</button></form>
         </div>
       @endif
       @yield('content')
@@ -162,6 +170,12 @@
     });
   }
   // Calendar date (Africa/Cairo) of a date or ISO timestamp, so UTC timestamps never shift the day.
+  window.masarDayName = function (value) {
+    var parts = window.masarYmd(value).split('-');
+    if (parts.length !== 3) return '';
+    var d = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
+    return isNaN(d.getTime()) ? '' : d.toLocaleDateString(document.documentElement.lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', {weekday: 'long', timeZone: 'UTC'});
+  };
   window.masarYmd = function (value) {
     const text = String(value || '');
     if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
@@ -574,6 +588,7 @@
     if (event.persisted) window.location.reload();
   });
 </script>
+@include('partials.setup-gate')
 @include('components.guided-tour')
 @include('components.support-widget')
 @include('partials.sticky-page-actions')

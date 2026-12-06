@@ -22,6 +22,31 @@ class MarketingSiteController extends Controller
         return $this->page('features');
     }
 
+    public function solution(string $slug)
+    {
+        $page = \App\Support\SolutionPages::find($slug);
+        abort_unless($page, 404);
+        if (Auth::check()) return redirect()->route('dashboard');
+
+        return $this->page('solution', ['slug' => $slug, 'page' => $page, 'all' => \App\Support\SolutionPages::all()]);
+    }
+
+    public function articles()
+    {
+        if (Auth::check()) return redirect()->route('dashboard');
+
+        return $this->page('articles', ['all' => \App\Support\ArticlePages::all()]);
+    }
+
+    public function article(string $slug)
+    {
+        $page = \App\Support\ArticlePages::find($slug);
+        abort_unless($page, 404);
+        if (Auth::check()) return redirect()->route('dashboard');
+
+        return $this->page('article', ['slug' => $slug, 'page' => $page, 'all' => \App\Support\ArticlePages::all()]);
+    }
+
     public function privacy()
     {
         if (Auth::check()) return redirect()->route('dashboard');
@@ -102,3 +127,4 @@ class MarketingSiteController extends Controller
             ->header('Pragma', 'no-cache');
     }
 }
+

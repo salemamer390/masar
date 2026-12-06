@@ -2,7 +2,6 @@
 @section('title',__('هيكل الرواتب'))
 @section('content')
 <div class="page-head salary-page-head">
-  <div><h1>{{ __('هيكل الرواتب') }}</h1><p>{{ __('هيكل الراتب هو المصدر الثابت للراتب؛ المسير الشهري يأخذ منه القيم الثابتة ثم يضيف المدخلات الشهرية المعتمدة. المدخل الأساسي هو الراتب الإجمالي. النظام يوزع البدلات ويحسِب التأمين والضريبة والصافي وفق المواصفة المعتمدة.') }}</p></div>
   <div class="d-flex gap-2 flex-wrap">
     @if(auth()->user()?->hasPermission('roles.view'))
     <a class="btn btn-light" href="{{ route('master.index',['type'=>'payment']) }}"><i class="bi bi-gear"></i> {{ __('إعدادات طرق الصرف') }}</a>
@@ -35,12 +34,6 @@
     <div><span>{{ __('الإعفاء الشخصي الشهري') }}</span><strong>{{ format_number($payrollSettings['personal_exemption']) }}</strong></div>
   </div>
 </div>
-
-<form method="GET" action="{{ route('salaries.index') }}" class="filter-bar salary-filter-bar">
-  <div class="search-table"><i class="bi bi-search"></i><input name="search" value="{{ request('search') }}" placeholder="{{ __('بحث بالاسم أو كود الموظف') }}"></div>
-  <select name="department_id" class="form-select"><option value="">{{ __('كل الأقسام') }}</option>@foreach($departments as $department)<option value="{{ $department->id }}" @selected(request('department_id') == $department->id)>{{ $department->name }}</option>@endforeach</select>
-  <button class="btn btn-primary"><i class="bi bi-funnel"></i> {{ __('تصفية') }}</button><a href="{{ route('salaries.index') }}" class="btn btn-light">{{ __('مسح') }}</a>
-</form>
 
 @if($selectedEmployee)
   <div class="alert alert-info py-2 mb-3 d-flex align-items-center justify-content-between gap-2 flex-wrap">
@@ -136,7 +129,9 @@
       <div class="col-md-4"><label class="form-label">{{ __('الإعفاء الشخصي الشهري') }}</label><input name="personal_exemption" type="number" step="0.01" class="form-control" value="{{ format_number($payrollSettings['personal_exemption']) }}" readonly></div>
       <div class="col-md-4"><label class="form-label">{{ __('المعاملة الضريبية') }}</label><select name="tax_treatment" class="form-select"><option value="egyptian">{{ __('المصريين وما في حكمهم') }}</option><option value="other">{{ __('معاملة أخرى') }}</option></select></div>
       <div class="col-md-4"><label class="form-label">{{ __('استقطاعات ثابتة إضافية') }}</label><input name="fixed_deductions" type="number" min="0" step="0.01" class="form-control" value="0"></div>
-      <div class="col-md-4 d-flex align-items-end"><label class="form-check mb-2"><input name="no_insurance" value="1" type="checkbox" class="form-check-input"> {{ __('بدون تأمينات') }}</label></div>
+      <div class="col-md-4 d-flex align-items-end"><label class="form-check mb-2"><input name="no_insurance" value="1" type="checkbox" class="form-check-input"> {{ __('عدم احتساب التأمينات في الهيكل') }}</label></div>
+<div class="col-md-4 d-flex align-items-end"><input type="hidden" name="no_tax" value="0"><label class="form-check mb-2"><input name="no_tax" value="1" type="checkbox" class="form-check-input"> {{ __('عدم احتساب ضريبة الدخل') }}</label></div>
+<div class="col-md-4 d-flex align-items-end"><input type="hidden" name="no_martyrs_fund" value="0"><label class="form-check mb-2"><input name="no_martyrs_fund" value="1" type="checkbox" class="form-check-input"> {{ __('عدم احتساب صندوق الشهداء') }}</label></div>
     </div>
   </div>
 
@@ -169,7 +164,9 @@
 <div class="col-md-4"><label class="form-label">{{ __('الإعفاء السنوي') }}</label><input name="personal_exemption" value="{{ $s->personal_exemption }}" type="number" step="0.01" class="form-control" readonly></div>
 <div class="col-md-4"><label class="form-label">{{ __('استقطاعات ثابتة') }}</label><input name="fixed_deductions" value="{{ $s->fixed_deductions }}" type="number" step="0.01" min="0" class="form-control"></div>
 <div class="col-md-4"><label class="form-label">{{ __('المعاملة الضريبية') }}</label><select name="tax_treatment" class="form-select"><option value="egyptian" @selected($s->tax_treatment==='egyptian')>{{ __('المصريين وما في حكمهم') }}</option><option value="other" @selected($s->tax_treatment==='other')>{{ __('معاملة أخرى') }}</option></select></div>
-<div class="col-md-4 d-flex align-items-end"><label class="form-check mb-2"><input name="no_insurance" value="1" type="checkbox" class="form-check-input" @checked($s->no_insurance)> {{ __('بدون تأمينات') }}</label></div>
+<div class="col-md-4 d-flex align-items-end"><label class="form-check mb-2"><input name="no_insurance" value="1" type="checkbox" class="form-check-input" @checked($s->no_insurance)> {{ __('عدم احتساب التأمينات في الهيكل') }}</label></div>
+<div class="col-md-4 d-flex align-items-end"><input type="hidden" name="no_tax" value="0"><label class="form-check mb-2"><input name="no_tax" value="1" type="checkbox" class="form-check-input" @checked($s->no_tax)> {{ __('عدم احتساب ضريبة الدخل') }}</label></div>
+<div class="col-md-4 d-flex align-items-end"><input type="hidden" name="no_martyrs_fund" value="0"><label class="form-check mb-2"><input name="no_martyrs_fund" value="1" type="checkbox" class="form-check-input" @checked($s->no_martyrs_fund)> {{ __('عدم احتساب صندوق الشهداء') }}</label></div>
 </div>
 <div class="panel mt-3" style="background:#f8fafc"><div class="panel-head"><div><h3>{{ __('تفاصيل الهيكل الحالية') }}</h3><span>{{ __('البدلات الأربعة تُحسب تلقائياً وفق نسبة البدلات') }} {{ format_number($allowanceRate) }}%.</span></div></div><div class="salary-detail-grid">
 <div><span>{{ __('إجمالي البدلات') }}</span><strong>{{ format_money($s->allowance_limit) }}</strong></div><div><span>{{ __('بدلات مدخلة') }}</span><strong>{{ format_money($s->allowances) }}</strong></div><div><span>{{ __('المتبقي') }}</span><strong>{{ format_money($s->allowance_remaining) }}</strong></div><div><span>{{ __('الأجر الأساسي') }}</span><strong>{{ format_money($s->basic_salary) }}</strong></div><div><span>{{ __('حصة العامل') }}</span><strong>{{ format_money($s->employee_insurance) }}</strong></div><div><span>{{ __('الضريبة') }}</span><strong>{{ format_money($s->income_tax) }}</strong></div><div><span>{{ __('حصة صاحب العمل') }}</span><strong>{{ format_money($s->employer_insurance) }}</strong></div><div><span>{{ __('تكلفة الموظف') }}</span><strong>{{ format_money($s->employee_cost) }}</strong></div><div><span>{{ __('Net النهائي') }}</span><strong>{{ format_money($s->net_salary) }}</strong></div>
