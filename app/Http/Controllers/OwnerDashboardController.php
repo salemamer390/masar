@@ -248,6 +248,38 @@ class OwnerDashboardController extends Controller
         return back()->with('toast', __('تم تعيين كلمة المرور الجديدة وتطبيقها فورًا. الجلسات التي تم إنهاؤها: :n.', ['n' => $sessions]));
     }
 
+    public function updateCompanyName(Request $request, Company $company)
+    {
+        // Same rule as company registration: required text, up to 190 characters.
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:190'],
+        ], [], ['name' => __('اسم الشركة')]);
+
+        $name = trim(preg_replace('/\s+/u', ' ', $data['name']) ?? '');
+        if ($name === '') {
+            return back()->withErrors(['name' => __('اكتب اسم الشركة.')])->withInput();
+        }
+
+        if ($name === $company->name) {
+            return back()->with('toast', __('اسم الشركة لم يتغير.'));
+        }
+
+        $oldName = $company->name;
+        // Only the display name changes. The slug is deliberately left alone so
+        // logins and links tied to it keep working.
+        $company->update(['name' => $name]);
+        ActivityLog::record(
+            'subscription_company_rename',
+            "تم تغيير اسم الشركة من «{$oldName}» إلى «{$name}».",
+            $company,
+            ['name' => $oldName],
+            ['name' => $name],
+            'subscriptions'
+        );
+
+        return back()->with('toast', __('تم حفظ اسم الشركة الجديد. يظهر الآن في قسيمة الراتب وكل التقارير.'));
+    }
+
     public function storePlan(Request $request)
     {
         $data = $request->validate(['name'=>'required|string|max:100','employee_limit'=>'required|integer|min:1|max:1000000','hr_user_limit'=>'nullable|integer|min:0|max:1000','price'=>'nullable|numeric|min:0','billing_period'=>'required|in:monthly,yearly','features'=>'nullable|string']);
