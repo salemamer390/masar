@@ -74,8 +74,14 @@ class OwnerDashboardController extends Controller
         $inviteOnly = $inviteSettings->inviteOnly();
         $inviteDefaultQuota = $inviteSettings->defaultQuota();
         // Guarded so the owner panel still opens before the invites table exists.
+        // The request relation carries the requester's phone and request time
+        // onto the code row; guarded like the requests table itself.
+        $inviteRelations = ['company', 'invitedCompanies'];
+        if (\Illuminate\Support\Facades\Schema::hasTable('invite_requests')) {
+            $inviteRelations[] = 'inviteRequest';
+        }
         $inviteRows = \Illuminate\Support\Facades\Schema::hasTable('invites')
-            ? \App\Models\Invite::with(['company', 'invitedCompanies'])->latest('id')->limit(200)->get()
+            ? \App\Models\Invite::with($inviteRelations)->latest('id')->limit(200)->get()
             : collect();
         $inviteActiveCount = $inviteRows->filter(fn ($invite) => $invite->isUsable())->count();
 

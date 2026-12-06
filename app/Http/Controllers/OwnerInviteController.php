@@ -46,6 +46,32 @@ class OwnerInviteController extends Controller
                 : __('تم إرجاع التسجيل المفتوح. أي شخص يستطيع إنشاء حساب الآن.'));
     }
 
+    public function updateSupportWhatsapp(Request $request)
+    {
+        $data = $request->validate([
+            'support_whatsapp' => ['required', 'string', 'max:30', 'regex:/^\+?[0-9\s\-]{8,20}$/'],
+        ], [
+            'support_whatsapp.regex' => __('اكتب رقم واتساب صحيح بصيغة دولية، مثل +201558331688.'),
+        ]);
+
+        $digits = preg_replace('/\D+/', '', $data['support_whatsapp']);
+        PlatformSetting::put('support_whatsapp', $digits);
+
+        ActivityLog::record(
+            'support_whatsapp_changed',
+            __('تم تغيير رقم واتساب الدعم.'),
+            null,
+            null,
+            ['support_whatsapp' => $digits],
+            'invites'
+        );
+
+        return redirect()
+            ->route('owner.index')
+            ->with('open_owner_tab', 'invites')
+            ->with('toast', __('تم حفظ رقم واتساب الدعم.'));
+    }
+
     public function updateFingerprintLock(Request $request)
     {
         $data = $request->validate([

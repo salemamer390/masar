@@ -37,7 +37,11 @@ class AttendanceSheetAnalyzer
     {
         $result = [];
         foreach ($sheets as $index => $sheet) {
-            $result[] = $this->analyzeSheet($index, $sheet['name'], $sheet['rows'] ?? []);
+            $analysis = $this->analyzeSheet($index, $sheet['name'], $sheet['rows'] ?? []);
+            // A fingerprint device export is recognised by the reader, not by a header row.
+            $analysis['device'] = $sheet['device'] ?? null;
+            $analysis['device_stats'] = $sheet['device_stats'] ?? null;
+            $result[] = $analysis;
         }
         return $result;
     }

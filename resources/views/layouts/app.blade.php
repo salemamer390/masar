@@ -576,6 +576,7 @@
 </script>
 @include('components.guided-tour')
 @include('components.support-widget')
+@include('partials.sticky-page-actions')
 <script src="{{ asset('penalty-entry.js') }}?v={{ @filemtime(public_path('penalty-entry.js')) }}"></script>
 @stack('scripts')
 <script src="{{ asset('password-visibility.js') }}" defer></script>

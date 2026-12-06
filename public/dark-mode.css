@@ -1188,3 +1188,19 @@ body.preview-dark .reference-kpi-grid--six .reference-kpi strong {
     border-top-color: rgba(148,163,184,.22) !important;
   }
 }
+
+/* ---------- Sticky page action bars (05-sticky-actions.css) ---------- */
+body.preview-dark .page-head.is-stuck {
+  background: var(--dm-bg);
+  box-shadow: 0 22px 0 var(--dm-bg), 0 23px 0 var(--dm-border), 0 32px 22px -22px rgba(0, 0, 0, .8);
+}
+body.preview-dark .documents-page-head.is-stuck {
+  background: var(--dm-bg);
+  box-shadow: 0 18px 0 var(--dm-bg), 0 19px 0 var(--dm-border), 0 30px 22px -22px rgba(0, 0, 0, .8);
+}
+body.preview-dark .filter-bar.is-stuck,
+body.preview-dark .documents-toolbar.is-stuck {
+  background: var(--dm-surface);
+  border-color: var(--dm-border);
+  box-shadow: 0 16px 0 var(--dm-bg), 0 26px 20px -18px rgba(0, 0, 0, .85);
+}

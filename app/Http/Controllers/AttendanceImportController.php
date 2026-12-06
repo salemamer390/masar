@@ -12,6 +12,7 @@ use App\Services\Imports\AttendanceSheetAnalyzer;
 use App\Services\Imports\PunchAggregator;
 use App\Services\Imports\ImportValueNormalizer;
 use App\Services\Imports\AttendanceImportEmployeeMatcher;
+use App\Services\Imports\DeviceAttlogReader;
 use App\Services\Imports\SpreadsheetReader;
 use App\Services\PayrollPeriodGuard;
 use App\Services\PayrollRunService;
@@ -34,6 +35,10 @@ use Illuminate\Support\Str;
 class AttendanceImportController extends Controller
 {
     private const TOKEN_TTL_MINUTES = 30;
+
+    /** Marks a temp import that came from a fingerprint device export (.dat ATTLOG). */
+    private const SOURCE_ATTLOG = 'zkteco_attlog';
+
     private array $normalizationWarnings = [];
     private ?AttendanceImportEmployeeMatcher $employeeMatcher = null;
 
@@ -41,12 +46,16 @@ class AttendanceImportController extends Controller
         private readonly SpreadsheetReader $reader,
         private readonly HrOperationalSettingsService $settings,
         private readonly AttendanceSheetAnalyzer $analyzer,
+        private readonly DeviceAttlogReader $attlog,
     ) {}
 
     public function preview(Request $request)
     {
         $request->validate([
-            'file' => ['required_without:import_token', 'file', 'max:20480', 'mimes:xlsx,csv,txt'],
+            // The type is decided by the file's content, not its extension: an Excel workbook,
+            // a delimited text file, or the .dat ATTLOG export of a fingerprint device.
+            'file' => ['required_without:import_token', 'file', 'max:20480'],
+            'import_source' => ['nullable', 'string', 'in:excel,device'],
             'import_token' => ['nullable', 'uuid'],
         ]);
 
@@ -56,18 +65,28 @@ class AttendanceImportController extends Controller
         if ($request->hasFile('file')) {
             $this->purgeStaleImports();
             $file = $request->file('file');
-            $extension = strtolower($file->getClientOriginalExtension() ?: 'csv');
+            $declaredSource = (string) $request->input('import_source', '');
             try {
-                $sheets = $this->reader->readAll($file->getRealPath(), $extension === 'txt' ? 'csv' : $extension);
+                [$sheets, $storedExtension, $source, $deviceStats] = $this->readUploadedFile((string) $file->getRealPath(), $declaredSource);
             } catch (\Throwable $exception) {
                 return $this->previewFailure($request, __('تعذر قراءة الملف: ') . $exception->getMessage());
             }
             $token = (string) Str::uuid();
-            Storage::disk('local')->put("imports/{$token}." . ($extension === 'txt' ? 'csv' : $extension), file_get_contents($file->getRealPath()));
+            // A device export is streamed straight into the CSV the pipeline re-reads, so a large
+            // export never has to sit in memory; workbooks are kept as uploaded.
+            if ($source === self::SOURCE_ATTLOG) {
+                Storage::disk('local')->makeDirectory('imports');
+                $this->attlog->parseToCsv((string) $file->getRealPath(), Storage::disk('local')->path("imports/{$token}.{$storedExtension}"));
+            } else {
+                Storage::disk('local')->put("imports/{$token}.{$storedExtension}", (string) file_get_contents($file->getRealPath()));
+            }
             Storage::disk('local')->put("imports/{$token}.json", json_encode([
                 'company_id' => (int) $request->user()->company_id,
                 'user_id' => (int) $request->user()->id,
                 'file_name' => $file->getClientOriginalName(),
+                'source' => $source,
+                'declared_source' => $declaredSource !== '' ? $declaredSource : null,
+                'device_stats' => $deviceStats,
                 'created_at' => now()->toIso8601String(),
             ]));
             $fileName = $file->getClientOriginalName();
@@ -85,7 +104,7 @@ class AttendanceImportController extends Controller
         }
 
         $analysis = $this->analyzer->analyze($sheets);
-        [$units, $skipped] = $this->buildUnits($analysis);
+        [$units, $skipped] = $this->buildUnits($analysis, $sheets);
         if (!$units) {
             $this->deleteTempImport($token);
             $reasons = collect($skipped)->map(fn ($s) => "ورقة «{$s['name']}»: {$s['skip_reason']}")->implode(' ');
@@ -106,6 +125,53 @@ class AttendanceImportController extends Controller
             return response()->json(['message' => $message, 'errors' => ['file' => [$message]]], 422);
         }
         return back()->withErrors(['file' => $message]);
+    }
+
+    /**
+     * Decide what the uploaded file is from its content and read it into the
+     * sheet shape the rest of the import uses. The type the user picked in the
+     * modal is only a hint: content decides, so a file picked through the wrong
+     * choice still imports instead of failing.
+     *
+     * @return array{0: array<int, array{name: string, rows: array<int, array<int, string>>, device?: string}>, 1: string, 2: string, 3: ?array}
+     */
+    private function readUploadedFile(string $path, string $declaredSource = ''): array
+    {
+        $head = (string) @file_get_contents($path, false, null, 0, 4096);
+        if ($head === '') {
+            throw new \RuntimeException('الملف فارغ.');
+        }
+
+        if (str_starts_with($head, "PK\x03\x04")) {
+            return [$this->reader->readAll($path, 'xlsx'), 'xlsx', 'workbook', null];
+        }
+
+        if ($this->attlog->looksLikeAttlog($path)) {
+            // Only a sample of rows is kept in memory; the counts cover the whole file.
+            $parsed = $this->attlog->parse($path, DeviceAttlogReader::SAMPLE_ROWS);
+            return [[[
+                'name' => DeviceAttlogReader::SHEET_NAME,
+                'rows' => $parsed['rows'],
+                'device' => self::SOURCE_ATTLOG,
+            ]], 'csv', self::SOURCE_ATTLOG, [
+                'punches' => $parsed['punches'],
+                'pins' => $parsed['pins'],
+                'skipped' => $parsed['skipped'],
+                'first_at' => $parsed['first_at'],
+                'last_at' => $parsed['last_at'],
+            ]];
+        }
+
+        // A binary device file (a real .dat that is not the text export) must never be read as text.
+        if (str_contains($head, "\0") || preg_match('/[\x01-\x08\x0B\x0C\x0E-\x1F]/', $head)) {
+            throw new \RuntimeException('هذا الملف ليس ملف تصدير بصمات مدعومًا من الجهاز. صدّر البصمات من برنامج الجهاز بصيغة .dat النصية أو Excel ثم أعد المحاولة.');
+        }
+
+        if ($declaredSource === 'device') {
+            throw new \RuntimeException('الملف ليس ملف بصمات نصيًا من الجهاز: لم يُعثر فيه على بصمات بالصيغة المتوقعة (كود، تاريخ ووقت، نوع البصمة). صدّره من برنامج الجهاز بصيغة .dat النصية أو استخدم «استيراد من ملف Excel».');
+        }
+
+        return [$this->reader->readAll($path, 'csv'), 'csv', 'workbook', null];
     }
 
     public function store(Request $request, PayrollPeriodGuard $periodGuard, PayrollRunService $payrollRuns)
@@ -134,7 +200,7 @@ class AttendanceImportController extends Controller
             }
             [$sheets, $fileName] = $temp;
             $analysis = $this->analyzer->analyze($sheets);
-            [$units, $skipped] = $this->buildUnits($analysis);
+            [$units, $skipped] = $this->buildUnits($analysis, $sheets);
             $unit = collect($units)->firstWhere('key', $validated['unit']);
             if (!$unit) {
                 $this->deleteTempImport($token);
@@ -256,7 +322,7 @@ class AttendanceImportController extends Controller
         $temp = $this->loadTempImport((string) $request->input('import_token'), $request);
         abort_unless($temp, 410, __('انتهت صلاحية الملف. أعد رفعه.'));
         [$sheets] = $temp;
-        [$units] = $this->buildUnits($this->analyzer->analyze($sheets));
+        [$units] = $this->buildUnits($this->analyzer->analyze($sheets), $sheets);
         $unit = collect($units)->firstWhere('key', $request->input('unit'));
         abort_unless($unit, 422);
         $map = $this->applyPostedMap($unit['map'], $this->sanitisePostedMap($request->input('map', [])), count($unit['headers']));
@@ -357,11 +423,21 @@ class AttendanceImportController extends Controller
             $this->deleteTempImport($token);
             return null;
         }
+        $isDevice = ($meta['source'] ?? '') === self::SOURCE_ATTLOG;
         try {
-            $sheets = $this->reader->readAll(Storage::disk('local')->path($file), pathinfo($file, PATHINFO_EXTENSION));
+            // A device export is one line per punch: far more rows than a workbook, so the CSV row cap is raised.
+            $reader = $isDevice ? new SpreadsheetReader(DeviceAttlogReader::MAX_PUNCHES + 100) : $this->reader;
+            $sheets = $reader->readAll(Storage::disk('local')->path($file), pathinfo($file, PATHINFO_EXTENSION));
         } catch (\Throwable) {
             $this->deleteTempImport($token);
             return null;
+        }
+        if ($isDevice) {
+            foreach ($sheets as &$sheet) {
+                $sheet['device'] = self::SOURCE_ATTLOG;
+                $sheet['device_stats'] = $meta['device_stats'] ?? null;
+            }
+            unset($sheet);
         }
         return [$sheets, (string) ($meta['file_name'] ?? basename($file))];
     }
@@ -456,7 +532,7 @@ class AttendanceImportController extends Controller
      * one unit each; per-employee sheets with the same table shape form one
      * combined unit. Everything else is reported, never dropped silently.
      */
-    private function buildUnits(array $analysis): array
+    private function buildUnits(array $analysis, array $sheets = []): array
     {
         $units = [];
         $skipped = [];
@@ -476,6 +552,9 @@ class AttendanceImportController extends Controller
                 'sheets' => [$sheet],
                 'headers' => $sheet['headers'],
                 'map' => $sheet['map'],
+                'raw_sample' => $this->rawSample($sheet, $sheets[$sheet['index']]['rows'] ?? []),
+                'device' => $sheet['device'] ?? null,
+                'device_stats' => $sheet['device_stats'] ?? null,
             ];
         }
         foreach ($perEmployeeGroups as $signature => $group) {
@@ -485,9 +564,34 @@ class AttendanceImportController extends Controller
                 'sheets' => $group,
                 'headers' => $group[0]['headers'],
                 'map' => $group[0]['map'],
+                'raw_sample' => $this->rawSample($group[0], $sheets[$group[0]['index']]['rows'] ?? []),
             ];
         }
         return [$units, $skipped];
+    }
+
+    /**
+     * The first rows of the sheet exactly as the file was read, so the mapping
+     * step shows real data before anything is resolved against employees.
+     *
+     * @return array<int, array<int, string>>
+     */
+    private function rawSample(array $sheet, ?array $rows = null, int $limit = 8): array
+    {
+        $rows = $rows ?? ($sheet['rows'] ?? []);
+        ksort($rows);
+        $headerRow = (int) ($sheet['header_row'] ?? 0);
+        $columns = count($sheet['headers'] ?? []);
+        $sample = [];
+        foreach ($rows as $number => $row) {
+            if ((int) $number <= $headerRow) continue;
+            $cells = [];
+            for ($i = 0; $i < $columns; $i++) $cells[] = trim((string) ($row[$i] ?? ''));
+            if (implode('', $cells) === '') continue;
+            $sample[] = $cells;
+            if (count($sample) >= $limit) break;
+        }
+        return $sample;
     }
 
     private function validateMapForLayout(string $layout, array $map, array $options = []): ?string
@@ -562,19 +666,43 @@ class AttendanceImportController extends Controller
 
     private function parsePunches(array $unit, array $map, array $sheets, array $options): array
     {
+        $isDevice = ($unit['device'] ?? null) === self::SOURCE_ATTLOG;
+        // The device punch state is only trusted while the default column mapping is untouched.
+        $statusColumn = ($isDevice && ($map['employee_code'] ?? null) === DeviceAttlogReader::COLUMN_PIN && ($map['punch_at'] ?? null) === DeviceAttlogReader::COLUMN_AT)
+            ? DeviceAttlogReader::COLUMN_STATUS
+            : null;
         $punches = [];
         $employees = [];
         $errors = [];
+        $unmatched = [];
+        $statusByRef = [];
         foreach ($unit['sheets'] as $sheet) {
             foreach ($this->dataRows($sheet, $sheets) as $line => $row) {
                 $ref = "«{$sheet['name']}» / الصف {$line}";
                 [$employee, $error] = $this->resolveEmployee($row[$map['employee_code'] ?? -1] ?? null, $row[$map['employee_name'] ?? -1] ?? null);
-                if (!$employee) { $errors[] = "$ref: $error"; continue; }
+                if (!$employee) {
+                    if ($isDevice) {
+                        // A device file carries hundreds of PINs: report them once each, with a count.
+                        $pin = trim((string) ($row[$map['employee_code'] ?? -1] ?? ''));
+                        $pin = $pin !== '' ? $pin : '—';
+                        $unmatched[$pin] = ($unmatched[$pin] ?? 0) + 1;
+                        continue;
+                    }
+                    $errors[] = "$ref: $error";
+                    continue;
+                }
                 $at = $this->parseDateTimeStrict($row[$map['punch_at']] ?? null, $options['date_format'], $ambiguous);
                 if (!$at) { $errors[] = "$ref: " . ($ambiguous ? 'تاريخ نصي غامض — حدد تنسيق التاريخ من خيارات الورقة.' : 'توقيت البصمة غير صالح.'); continue; }
                 $employees[$employee->id] = $employee;
+                if ($statusColumn !== null) {
+                    $statusByRef[$ref] = (int) ($row[$statusColumn] ?? 0);
+                }
                 $punches[] = ['key' => (string) $employee->id, 'at' => $at, 'line' => $ref];
             }
+        }
+        if ($isDevice) {
+            $this->noteDeviceFileSummary($unit, count($punches));
+            $this->noteUnmatchedDevicePins($unmatched);
         }
         $aggregator = new PunchAggregator();
         $result = $aggregator->aggregate($punches, function (string $key) use ($employees) {
@@ -598,9 +726,49 @@ class AttendanceImportController extends Controller
             if (($day['punch_count'] ?? 0) > 2) {
                 $errors[] = "$ref: اليوم يحتوي " . $day['punch_count'] . " بصمات؛ سيُحفظ اليوم للمراجعة في أخطاء البصمات بكل بصماته، دون إنشاء سجل حضور تلقائيًا.";
             }
-            $rows[] = ['employee' => $employees[(int) $day['key']], 'date' => $day['date'], 'check_in' => $day['check_in'], 'check_out' => $day['check_out'], 'status' => 'Present', 'ref' => $ref, 'punches' => $day['punches'], 'issue' => count($day['punches']) > 2 ? 'extra' : (count($day['punches']) === 1 ? 'missing' : null)];
+            $checkIn = $day['check_in'];
+            $checkOut = $day['check_out'];
+            if ($isDevice && ($day['punch_count'] ?? 0) === 1) {
+                // A lone punch the device recorded as "out" is a check-out, not a check-in.
+                $only = $day['punches'][0] ?? null;
+                $state = $only ? ($statusByRef[$only['ref']] ?? null) : null;
+                if ($state !== null && DeviceAttlogReader::isOutbound($state)) {
+                    $checkIn = null;
+                    $checkOut = Carbon::parse($only['at'])->format('H:i');
+                }
+            }
+            $rows[] = ['employee' => $employees[(int) $day['key']], 'date' => $day['date'], 'check_in' => $checkIn, 'check_out' => $checkOut, 'status' => 'Present', 'ref' => $ref, 'punches' => $day['punches'], 'issue' => count($day['punches']) > 2 ? 'extra' : (count($day['punches']) === 1 ? 'missing' : null)];
         }
         return [$rows, $errors];
+    }
+
+    /** What was read from the device export, so the preview shows the file was understood. */
+    private function noteDeviceFileSummary(array $unit, int $matchedPunches): void
+    {
+        $stats = $unit['device_stats'] ?? null;
+        if (!is_array($stats)) {
+            return;
+        }
+        $range = $stats['first_at'] && $stats['last_at'] ? " من {$stats['first_at']} إلى {$stats['last_at']}" : '';
+        $this->normalizationWarnings[] = 'قُرئ من ملف جهاز البصمة ' . number_format((int) ($stats['punches'] ?? 0)) . ' بصمة لـ ' . number_format((int) ($stats['pins'] ?? 0)) . ' كود موظف' . $range . '؛ طابق منها ' . number_format($matchedPunches) . ' بصمة موظفين في الشركة.';
+        if ((int) ($stats['skipped'] ?? 0) > 0) {
+            $this->normalizationWarnings[] = 'تجاهل ' . number_format((int) $stats['skipped']) . ' سطرًا في الملف لم يكن بصمة صالحة (صيغة غير متوقعة أو تاريخ غير صحيح).';
+        }
+    }
+
+    /** @param array<string, int> $unmatched PIN => number of punches */
+    private function noteUnmatchedDevicePins(array $unmatched): void
+    {
+        if (!$unmatched) {
+            return;
+        }
+        arsort($unmatched);
+        $total = array_sum($unmatched);
+        $pins = array_keys($unmatched);
+        $shown = array_slice($pins, 0, 50);
+        $list = implode('، ', array_map(fn ($pin) => $pin . ' (' . $unmatched[$pin] . ')', $shown));
+        $more = count($pins) > count($shown) ? ' و' . (count($pins) - count($shown)) . ' كودًا آخر' : '';
+        $this->normalizationWarnings[] = 'لم يُطابق ' . count($pins) . ' كود بصمة (' . number_format($total) . ' بصمة) أي موظف في الشركة، ولم تُستورد: ' . $list . $more . '. راجع «كود الموظف» في صفحة الموظفين أو صحّح أكواد الجهاز ثم أعد الاستيراد.';
     }
 
     private function parsePerEmployee(array $unit, array $map, array $sheets, array $options): array

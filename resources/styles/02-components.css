@@ -46,6 +46,13 @@
   min-width: 0;
   overflow-x: hidden;
 }
+/* clip (unlike hidden) does not make .content a scroll container, so the
+   sticky page action bars in 05-sticky-actions.css can pin to the viewport. */
+@supports (overflow: clip) {
+  .content {
+    overflow-x: clip;
+  }
+}
 .page-head {
   gap: 12px;
   flex-wrap: wrap;

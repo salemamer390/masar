@@ -74,9 +74,19 @@ $stats = $current['preview'];
         </div>
 
 
+          @if(!empty($unit['raw_sample']))
+          <div class="small fw-semibold mb-1">{{ __('عينة من الملف كما قرأها النظام') }} <span class="text-muted">({{ __('أول') }} {{ count($unit['raw_sample']) }} {{ __('صفوف') }})</span></div>
+          <div class="table-responsive mb-2"><table class="table table-sm small mb-0"><thead><tr>@foreach($unit['headers'] as $header)<th>{{ $header }}</th>@endforeach</tr></thead><tbody>
+          @foreach($unit['raw_sample'] as $row)<tr>@foreach($row as $cell)<td>{{ $cell }}</td>@endforeach</tr>@endforeach
+          </tbody></table></div>
+          @endif
+          @if(!empty($unit['preview']['sample']))
+          <div class="small fw-semibold mb-1">{{ __('النتيجة بعد الربط') }}</div>
           <div class="table-responsive"><table class="table table-sm small"><thead><tr><th>الموظف</th><th>الكود</th><th>التاريخ</th><th>الحضور</th><th>الانصراف</th></tr></thead><tbody>
           @foreach(array_slice($unit['preview']['sample'],0,5) as $row)<tr><td>{{ $row['employee'] }}</td><td>{{ $row['code'] }}</td><td>{{ $row['date'] }}</td><td>{{ $row['check_in'] }}</td><td>{{ $row['check_out'] }}</td></tr>@endforeach
-          </tbody></table></div></details>
+          </tbody></table></div>
+          @endif
+          </details>
         </div>
         @endforeach
         <div class="d-flex justify-content-end mt-3"><button type="button" class="btn btn-primary" data-att-next>متابعة للمراجعة <i class="bi bi-arrow-left"></i></button></div>
