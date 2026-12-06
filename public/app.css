@@ -2867,6 +2867,13 @@ button,
   min-width: 0;
   overflow-x: hidden;
 }
+/* clip (unlike hidden) does not make .content a scroll container, so the
+   sticky page action bars in 05-sticky-actions.css can pin to the viewport. */
+@supports (overflow: clip) {
+  .content {
+    overflow-x: clip;
+  }
+}
 .page-head {
   gap: 12px;
   flex-wrap: wrap;
@@ -6221,3 +6228,139 @@ body.preview-dark .kpi-summary-strip.approved-summary-cards.approved-summary-car
 .settings-global-note{display:block;margin-top:6px;font-size:12px;font-weight:700;color:#885300}
 .owner-rules-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 22px}
 .owner-rules-panel .settings-card .table input{min-width:90px}
+/* ====== sticky-actions.css ======
+   Page action bars stay pinned directly under the app header while the page
+   scrolls, so the primary buttons (and the list filters) are always reachable
+   without scrolling back to the top.
+
+   The header height and the pinned height of a page head are measured at
+   runtime by partials/sticky-page-actions.blade.php; the values here are the
+   no-JS fallbacks and must match .topbar's height. */
+:root {
+  --masar-topbar-h: 88px;
+  --masar-sticky-head-h: 0px;
+  --masar-sticky-stack-h: 0px;
+  --masar-sticky-z: 8;
+}
+@media (max-width: 900px) {
+  :root { --masar-topbar-h: 76px; }
+}
+@media (max-width: 520px) {
+  :root { --masar-topbar-h: 72px; }
+}
+
+/* Anchor jumps land below the pinned bars instead of behind them. */
+html {
+  scroll-padding-top: calc(var(--masar-topbar-h) + var(--masar-sticky-stack-h) + 12px);
+}
+
+.page-head,
+.documents-page-head,
+.filter-bar,
+.documents-toolbar {
+  position: sticky;
+  top: var(--masar-topbar-h);
+  z-index: var(--masar-sticky-z);
+  overflow-anchor: none;
+}
+/* A list filter pins under a page head that is already pinned. */
+.filter-bar,
+.documents-toolbar {
+  top: calc(var(--masar-topbar-h) + var(--masar-sticky-head-h));
+}
+
+/* Cards that are not action bars keep their normal flow. */
+.page-head.company-account-hero {
+  position: static;
+}
+
+/* Pinned state: an opaque backdrop and one hairline. The box keeps its exact
+   height and margin so pinning never moves the content below it (a moving
+   layout makes the browser re-anchor the scroll position and the page jitters);
+   the gap below the bar is painted over instead. */
+.page-head.is-stuck {
+  background: var(--color-page-bg);
+  box-shadow:
+    0 22px 0 var(--color-page-bg),
+    0 23px 0 var(--color-border),
+    0 32px 22px -22px rgba(11, 31, 85, .55);
+}
+.documents-page-head.is-stuck {
+  background: var(--color-page-bg);
+  box-shadow:
+    0 18px 0 var(--color-page-bg),
+    0 19px 0 var(--color-border),
+    0 30px 22px -22px rgba(11, 31, 85, .55);
+}
+
+.filter-bar.is-stuck,
+.documents-toolbar.is-stuck {
+  box-shadow: 0 16px 0 var(--color-page-bg), 0 26px 20px -18px rgba(11, 31, 85, .6);
+}
+
+/* Phones: one pinned bar is enough. When the page has a head bar it carries
+   the primary buttons, so the list filter keeps its normal place in the flow
+   instead of eating a third of the screen above the table. */
+@media (max-width: 767px) {
+  body:has(.page-head) .filter-bar,
+  body:has(.page-head) .documents-toolbar,
+  body:has(.documents-page-head) .filter-bar,
+  body:has(.documents-page-head) .documents-toolbar {
+    position: static;
+    top: auto;
+  }
+}
+
+/* Phones: a pinned page head keeps only its buttons, on one scrollable row. */
+@media (max-width: 767px) {
+  .page-head.is-stuck:has(> div:last-child .btn) > div:first-child,
+  .page-head.is-stuck:has(> div:last-child button) > div:first-child,
+  .documents-page-head.is-stuck .documents-title {
+    display: none;
+  }
+  .page-head.is-stuck > div:first-child p,
+  .documents-page-head.is-stuck p {
+    display: none;
+  }
+  .page-head.is-stuck,
+  .documents-page-head.is-stuck {
+    padding-block: 7px;
+  }
+  .page-head.is-stuck > div:last-child,
+  .page-head.is-stuck > .d-flex {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .page-head.is-stuck > div:last-child::-webkit-scrollbar {
+    display: none;
+  }
+  .page-head.is-stuck .btn,
+  .page-head.is-stuck > div:last-child .btn,
+  .page-head.is-stuck > .d-flex .btn {
+    width: auto !important;
+    max-width: none;
+    flex: 0 0 auto !important;
+    min-height: 36px;
+    padding: 7px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .page-head.is-stuck > div:last-child > form {
+    flex: 0 0 auto;
+    margin: 0;
+  }
+}
+
+@media print {
+  .page-head,
+  .documents-page-head,
+  .filter-bar,
+  .documents-toolbar {
+    position: static;
+    box-shadow: none;
+  }
+}
