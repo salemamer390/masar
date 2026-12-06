@@ -39,8 +39,15 @@ class DeviceAttlogReader
     /** Punch states that mean "leaving", matching ZkTecoTcpDeviceDriver::mapPunchType(). */
     public const OUTBOUND_STATES = [1, 2, 5];
 
-    /** One month for a few hundred employees; beyond this the file is split. */
-    public const MAX_PUNCHES = 40000;
+    /**
+     * Row cap for the CSV the preview re-reads. Not a business limit: the real
+     * ceiling is the 20 MB upload (about 600,000 ATTLOG lines). This only keeps
+     * SpreadsheetReader from reading an endless file.
+     */
+    public const MAX_PUNCHES = 2000000;
+
+    /** Rows kept in memory for sheet detection and the mapping sample. */
+    public const SAMPLE_ROWS = 10;
 
     /** Bytes inspected when deciding whether a file is an ATTLOG at all. */
     private const SAMPLE_BYTES = 262144;
@@ -81,36 +88,36 @@ class DeviceAttlogReader
     }
 
     /**
-     * Parse the whole file.
+     * Read the file line by line and hand every punch to $sink as
+     * (rowNumber, [pin, at, status]). Nothing else is kept, so a year of
+     * punches streams through in flat memory instead of sitting in an array.
      *
-     * @return array{rows: array<int, array<int, string>>, punches: int, pins: int, skipped: int, first_at: ?string, last_at: ?string}
+     * @param callable(int, array<int, string>): void $sink
+     * @return array{punches: int, pins: int, skipped: int, first_at: ?string, last_at: ?string}
      */
-    public function parse(string $path): array
+    public function stream(string $path, callable $sink): array
     {
-        $content = @file_get_contents($path);
-        if ($content === false) {
-            throw new RuntimeException('تعذر قراءة الملف.');
-        }
-        $content = $this->normaliseEncoding($content);
-        if (trim($content) === '') {
-            throw new RuntimeException('الملف فارغ.');
-        }
-
-        // Row 1 is the header, exactly like SpreadsheetReader's sheet shape.
-        $rows = [1 => [self::COLUMN_PIN => 'كود الموظف', self::COLUMN_AT => 'التاريخ والوقت', self::COLUMN_STATUS => self::STATUS_HEADER]];
-        $rowNumber = 1;
+        [$handle, $temporary] = $this->openText($path);
+        $guard = $this->lineGuard($path);
         $punches = 0;
         $skipped = 0;
         $pins = [];
         $firstAt = null;
         $lastAt = null;
+        $rowNumber = 1;
+        $firstLine = true;
 
-        foreach (preg_split('/\r\n|\r|\n/', $content) ?: [] as $line) {
+        while (($line = fgets($handle)) !== false) {
+            if ($firstLine) {
+                $line = $this->stripBom($line);
+                $firstLine = false;
+            }
+            $line = rtrim($line, "\r\n");
             if (trim($line) === '') {
                 continue;
             }
 
-            $record = $this->matchLine($line);
+            $record = $this->matchLine($this->toUtf8($line));
             if ($record === null) {
                 // A header line ("PIN  DateTime  Status ...") is expected; anything else is counted.
                 if (!$this->looksLikeHeader($line)) {
@@ -119,33 +126,83 @@ class DeviceAttlogReader
                 continue;
             }
 
-            if (++$punches > self::MAX_PUNCHES) {
-                throw new RuntimeException('الملف يحتوي أكثر من ' . number_format(self::MAX_PUNCHES) . ' بصمة. قسّمه إلى ملفات أصغر (شهر لكل ملف) ثم استوردها واحدًا بعد الآخر.');
+            if (++$punches > $guard) {
+                fclose($handle);
+                if ($temporary !== null) @unlink($temporary);
+                throw new RuntimeException('الملف أطول من أي تصدير بصمات عادي لحجمه (' . number_format($guard) . ' سطر). تأكد أنه ملف بصمات واحد وليس ملفًا مدموجًا أو غير ملف الجهاز.');
             }
 
             $rowNumber++;
-            $rows[$rowNumber] = [
-                self::COLUMN_PIN => $record['pin'],
-                self::COLUMN_AT => $record['at'],
-                self::COLUMN_STATUS => (string) $record['status'],
-            ];
+            $sink($rowNumber, [(string) $record['pin'], $record['at'], (string) $record['status']]);
             $pins[$record['pin']] = true;
             $firstAt ??= $record['at'];
             $lastAt = $record['at'];
         }
+
+        fclose($handle);
+        if ($temporary !== null) @unlink($temporary);
 
         if ($punches === 0) {
             throw new RuntimeException('لم يُعثر في الملف على أي بصمة بالصيغة المتوقعة من جهاز البصمة (كود، تاريخ ووقت، نوع البصمة). تأكد أن الملف هو ملف تصدير البصمات وليس ملفًا آخر.');
         }
 
         return [
-            'rows' => $rows,
             'punches' => $punches,
             'pins' => count($pins),
             'skipped' => $skipped,
             'first_at' => $firstAt,
             'last_at' => $lastAt,
         ];
+    }
+
+    /**
+     * Parse the whole file into rows. $limit keeps only the first rows in
+     * memory (the mapping step only needs a sample) while the counts still
+     * cover the whole file.
+     *
+     * @return array{rows: array<int, array<int, string>>, punches: int, pins: int, skipped: int, first_at: ?string, last_at: ?string}
+     */
+    public function parse(string $path, ?int $limit = null): array
+    {
+        // Row 1 is the header, exactly like SpreadsheetReader's sheet shape.
+        $rows = [1 => [self::COLUMN_PIN => 'كود الموظف', self::COLUMN_AT => 'التاريخ والوقت', self::COLUMN_STATUS => self::STATUS_HEADER]];
+        $lastRow = $limit === null ? PHP_INT_MAX : $limit + 1;
+
+        $stats = $this->stream($path, function (int $rowNumber, array $cells) use (&$rows, $lastRow): void {
+            if ($rowNumber <= $lastRow) {
+                $rows[$rowNumber] = $cells;
+            }
+        });
+
+        return ['rows' => $rows] + $stats;
+    }
+
+    /**
+     * Stream the file straight into the CSV the preview re-reads, keeping only
+     * a small sample of rows in memory.
+     *
+     * @return array{punches: int, pins: int, skipped: int, first_at: ?string, last_at: ?string, rows: array<int, array<int, string>>}
+     */
+    public function parseToCsv(string $path, string $csvPath, int $sampleRows = self::SAMPLE_ROWS): array
+    {
+        $handle = fopen($csvPath, 'wb');
+        if ($handle === false) {
+            throw new RuntimeException('تعذر تجهيز الملف للمعاينة.');
+        }
+
+        $rows = [1 => [self::COLUMN_PIN => 'كود الموظف', self::COLUMN_AT => 'التاريخ والوقت', self::COLUMN_STATUS => self::STATUS_HEADER]];
+        fputcsv($handle, $rows[1]);
+
+        $stats = $this->stream($path, function (int $rowNumber, array $cells) use ($handle, &$rows, $sampleRows): void {
+            fputcsv($handle, $cells);
+            if ($rowNumber <= $sampleRows + 1) {
+                $rows[$rowNumber] = $cells;
+            }
+        });
+
+        fclose($handle);
+
+        return $stats + ['rows' => $rows];
     }
 
     /**
@@ -168,6 +225,67 @@ class DeviceAttlogReader
         $csv = (string) stream_get_contents($stream);
         fclose($stream);
         return $csv;
+    }
+
+    /**
+     * Open the export for line-by-line reading. UTF-16 files are converted once
+     * into a temporary stream, because they cannot be read line by line.
+     *
+     * @return array{0: resource, 1: ?string}
+     */
+    private function openText(string $path)
+    {
+        $handle = @fopen($path, 'rb');
+        if ($handle === false) {
+            throw new RuntimeException('تعذر قراءة الملف.');
+        }
+
+        $head = (string) fread($handle, 2);
+        $utf16 = $head === "\xFF\xFE" || $head === "\xFE\xFF";
+        if (!$utf16) {
+            rewind($handle);
+            return [$handle, null];
+        }
+
+        fclose($handle);
+        $content = @file_get_contents($path);
+        if ($content === false) {
+            throw new RuntimeException('تعذر قراءة الملف.');
+        }
+        $temporary = fopen('php://temp', 'r+');
+        if ($temporary === false) {
+            throw new RuntimeException('تعذر قراءة الملف.');
+        }
+        fwrite($temporary, $this->normaliseEncoding($content));
+        rewind($temporary);
+
+        return [$temporary, null];
+    }
+
+    /**
+     * A punch line is never shorter than about twenty bytes, so a file cannot
+     * hold more lines than bytes / 8. The guard comes from the file size (the
+     * upload limit is the real ceiling), never from a punch count.
+     */
+    private function lineGuard(string $path): int
+    {
+        $bytes = (int) @filesize($path);
+        return max(100000, intdiv($bytes, 8));
+    }
+
+    private function stripBom(string $line): string
+    {
+        return str_starts_with($line, "\xEF\xBB\xBF") ? substr($line, 3) : $line;
+    }
+
+    /** Convert a single line from a legacy Arabic encoding only when it is not already UTF-8. */
+    private function toUtf8(string $line): string
+    {
+        if (!preg_match('/[\x80-\xFF]/', $line) || mb_check_encoding($line, 'UTF-8')) {
+            return $line;
+        }
+        $converted = function_exists('iconv') ? @iconv('Windows-1256', 'UTF-8//IGNORE', $line) : false;
+        return is_string($converted) && $converted !== '' ? $converted : $line;
     }
 
     /** Whether a device punch state means leaving. */

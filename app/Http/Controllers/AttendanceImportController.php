@@ -72,11 +72,14 @@ class AttendanceImportController extends Controller
                 return $this->previewFailure($request, __('تعذر قراءة الملف: ') . $exception->getMessage());
             }
             $token = (string) Str::uuid();
-            // A device export is stored as the CSV the pipeline re-reads; workbooks are kept as uploaded.
-            $contents = $source === self::SOURCE_ATTLOG
-                ? $this->attlog->toCsv($sheets[0]['rows'])
-                : (string) file_get_contents($file->getRealPath());
-            Storage::disk('local')->put("imports/{$token}.{$storedExtension}", $contents);
+            // A device export is streamed straight into the CSV the pipeline re-reads, so a large
+            // export never has to sit in memory; workbooks are kept as uploaded.
+            if ($source === self::SOURCE_ATTLOG) {
+                Storage::disk('local')->makeDirectory('imports');
+                $this->attlog->parseToCsv((string) $file->getRealPath(), Storage::disk('local')->path("imports/{$token}.{$storedExtension}"));
+            } else {
+                Storage::disk('local')->put("imports/{$token}.{$storedExtension}", (string) file_get_contents($file->getRealPath()));
+            }
             Storage::disk('local')->put("imports/{$token}.json", json_encode([
                 'company_id' => (int) $request->user()->company_id,
                 'user_id' => (int) $request->user()->id,
@@ -144,7 +147,8 @@ class AttendanceImportController extends Controller
         }
 
         if ($this->attlog->looksLikeAttlog($path)) {
-            $parsed = $this->attlog->parse($path);
+            // Only a sample of rows is kept in memory; the counts cover the whole file.
+            $parsed = $this->attlog->parse($path, DeviceAttlogReader::SAMPLE_ROWS);
             return [[[
                 'name' => DeviceAttlogReader::SHEET_NAME,
                 'rows' => $parsed['rows'],
