@@ -133,6 +133,12 @@ a.owner-tab{text-decoration:none;text-align:center;display:flex;align-items:cent
 .company-details{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;margin:0}
 .company-details dt{font-size:12px;color:#778;font-weight:400}.company-details dd{margin:0;overflow-wrap:anywhere;word-break:break-word}
 @media(max-width:640px){.company-details{grid-template-columns:1fr}}
+.company-rename{margin:0 0 16px;padding:12px 14px;border:1px solid #e3eaf5;border-radius:12px;background:#f7faff}
+.company-rename label{font-size:12px;font-weight:700;color:#0f2744;margin-bottom:6px}
+.company-rename-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.company-rename-row .form-control{flex:1 1 260px;min-width:0}
+.company-rename small{display:block;margin-top:6px;font-size:11px;color:#6e7d98;line-height:1.6}
+@media(max-width:640px){.company-rename-row .btn{width:100%}}
 .invite-mode-state{display:flex;align-items:flex-start;gap:12px;border-radius:12px;padding:16px;border:1px solid #e3eaf5;background:#f7faff;margin:16px 16px 0}
 .invite-mode-state i{font-size:22px}
 .invite-mode-state strong{display:block;font-size:14px;color:#0f2744}
