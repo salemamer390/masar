@@ -83,8 +83,8 @@ class DeviceAttlogReaderTest extends TestCase
 
         $lines = array_values(array_filter(explode("\n", (new DeviceAttlogReader())->toCsv($parsed['rows']))));
         $this->assertCount(2, $lines);
-        $this->assertSame('كود الموظف,التاريخ والوقت,نوع البصمة', $lines[0]);
-        $this->assertSame('32,2026-10-01 09:37:39,0', $lines[1]);
+        $this->assertSame('"كود الموظف","التاريخ والوقت","نوع البصمة"', $lines[0]);
+        $this->assertSame('32,"2026-10-01 09:37:39",0', $lines[1]);
     }
 
     public function test_punch_states_follow_the_existing_device_convention(): void

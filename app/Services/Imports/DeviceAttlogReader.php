@@ -96,7 +96,8 @@ class DeviceAttlogReader
             throw new RuntimeException('الملف فارغ.');
         }
 
-        $rows = [[self::COLUMN_PIN => 'كود الموظف', self::COLUMN_AT => 'التاريخ والوقت', self::COLUMN_STATUS => self::STATUS_HEADER]];
+        // Row 1 is the header, exactly like SpreadsheetReader's sheet shape.
+        $rows = [1 => [self::COLUMN_PIN => 'كود الموظف', self::COLUMN_AT => 'التاريخ والوقت', self::COLUMN_STATUS => self::STATUS_HEADER]];
         $rowNumber = 1;
         $punches = 0;
         $skipped = 0;
