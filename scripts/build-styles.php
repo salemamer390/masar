@@ -8,6 +8,7 @@ $parts = [
     'resources/styles/02-components.css',
     'resources/styles/03-design-system.css',
     'resources/styles/04-tour.css',
+    'resources/styles/05-sticky-actions.css',
 ];
 $css = '';
 foreach ($parts as $part) {
