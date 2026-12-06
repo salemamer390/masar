@@ -348,6 +348,17 @@ $recordModels = $attendances->getCollection()->pluck('model')->filter()->values(
 @if(auth()->user()?->hasPermission('attendance.create'))
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/pages/attendance-index-05.css') }}?v={{ filemtime(public_path('css/pages/attendance-index-05.css')) }}">
+<style>
+  .attendance-import-modal .import-choice{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .attendance-import-modal .import-choice-card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 12px;border:1px solid #cfd8e3;border-radius:12px;background:#fff;text-align:center;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+  .attendance-import-modal .import-choice-card:hover,.attendance-import-modal .import-choice-card:focus-visible{border-color:#0d6efd;background:rgba(13,110,253,.05);box-shadow:0 0 0 3px rgba(13,110,253,.12);outline:none}
+  .attendance-import-modal .import-choice-card i{font-size:1.6rem;color:#0d6efd}
+  .attendance-import-modal .import-choice-card b{font-size:.95rem}
+  .attendance-import-modal .import-choice-card small{color:#6c757d;font-size:.78rem}
+  .attendance-import-modal .import-picked{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(25,135,84,.3);background:rgba(25,135,84,.06);border-radius:10px;padding:10px 12px}
+  @media(max-width:575.98px){.attendance-import-modal .import-choice{grid-template-columns:1fr}}
+  .attendance-import-modal .import-choice[hidden],.attendance-import-modal .import-picked[hidden],.attendance-import-modal .import-dropzone[hidden]{display:none!important}
+</style>
 @endpush
 @push('scripts')
 <script src="{{ asset('js/import-dropzone.js') }}?v={{ filemtime(public_path('js/import-dropzone.js')) }}"></script>
@@ -362,32 +373,83 @@ $recordModels = $attendances->getCollection()->pluck('model')->filter()->values(
           @csrf
           <div class="modal-body">
             <div class="import-stepper mb-4"><span class="text-primary"><b class="step-number">1</b>رفع الملف</span><span><b class="step-number">2</b>الأوراق</span><span><b class="step-number">3</b>المراجعة</span><span><b class="step-number">4</b>النتيجة</span></div>
-            <div class="import-help mb-3">يقبل الملف: ملف Excel (xlsx)، أو CSV، أو ملف <b>.dat</b> المصدَّر من جهاز البصمة. يدعم الملف ثلاثة أشكال: سجلات يومية (صف لكل موظف ويوم)، أو بصمات خام (صف لكل بصمة)، أو ورقة لكل موظف. المطابقة بكود الموظف — البصمة الأولى للحضور والثانية للانصراف، والاسم للمراجعة فقط. تُعرض معاينة قبل الحفظ لتأكيد الورقة وتعيين الأعمدة. لا يُحفظ أي شيء قبل اعتمادك.</div>
-            <label class="form-label" for="attendanceImportFile">ملف السجلات</label>
-            <input class="form-control" id="attendanceImportFile" type="file" name="file" accept=".xlsx,.csv,.txt,.dat" required>
-            <div class="form-text">الحد الأقصى 20MB. يُقبل ملف .dat النصي من جهاز البصمة أو ملف Excel أو CSV. السجلات الموجودة لن تُحدّث إلا بعد موافقتك في المعاينة.</div>
+            <div class="import-help mb-3">اختر نوع الملف أولًا: ملف Excel (xlsx أو CSV)، أو ملف <b>.dat</b> المصدَّر من جهاز البصمة. يدعم الملف ثلاثة أشكال: سجلات يومية (صف لكل موظف ويوم)، أو بصمات خام (صف لكل بصمة)، أو ورقة لكل موظف. المطابقة بكود الموظف — البصمة الأولى للحضور والثانية للانصراف، والاسم للمراجعة فقط. تُعرض معاينة قبل الحفظ لتأكيد الورقة وتعيين الأعمدة. لا يُحفظ أي شيء قبل اعتمادك.</div>
+            <div class="import-choice" data-att-choice>
+              <button type="button" class="import-choice-card" data-att-source="excel"><i class="bi bi-file-earmark-spreadsheet"></i><b>استيراد من ملف Excel</b><small>ملف xlsx أو CSV من جهاز الكمبيوتر</small></button>
+              <button type="button" class="import-choice-card" data-att-source="device"><i class="bi bi-fingerprint"></i><b>استيراد ملف جهاز بصمة</b><small>ملف .dat المصدَّر من جهاز البصمة</small></button>
+            </div>
+            <div class="import-picked" data-att-picked hidden>
+              <div><i class="bi bi-check2-circle text-success"></i> <b data-att-picked-label></b> <span class="text-muted small" data-att-picked-file></span></div>
+              <button type="button" class="btn btn-link btn-sm p-0" data-att-change>تغيير النوع</button>
+            </div>
+            <input type="hidden" name="import_source" value="">
+            <input id="attendanceImportFile" type="file" name="file" accept=".xlsx,.csv,.txt" hidden disabled>
+            <input id="attendanceImportDeviceFile" type="file" name="file" accept=".dat" hidden disabled>
+            <div class="form-text">الحد الأقصى 20MB. السجلات الموجودة لن تُحدّث إلا بعد موافقتك في المعاينة.</div>
           </div>
           <div class="px-3 pb-2" data-att-progress hidden role="status" aria-live="polite"><div class="small mb-1" data-att-progress-label>{{ __('جارٍ رفع الملف...') }}</div><progress class="w-100" max="100" data-att-progress-bar aria-label="{{ __('تقدم رفع الملف') }}"></progress></div>
           <div class="alert alert-danger small mx-3" data-att-error hidden role="alert"></div>
-          <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">إلغاء</button><button class="btn btn-primary" type="submit"><i class="bi bi-upload"></i> فحص الملف</button></div>
+          <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">إلغاء</button><button class="btn btn-primary" type="submit" disabled><i class="bi bi-upload"></i> فحص الملف</button></div>
         </form>
       </div></div>
     </div>`);
   const modal = document.getElementById('attendanceImportModal');
   const form = modal.querySelector('form');
-  const input = modal.querySelector('#attendanceImportFile');
-  window.MasarImportDropzone?.init(input, { maxBytes: 20 * 1024 * 1024, i18n: { title: @js(__('اسحب الملف وأفلته هنا، أو اضغط للاختيار')), badType: @js(__('نوع الملف غير مدعوم. المسموح: ')), tooBig: @js(__('الملف أكبر من الحجم المسموح (')), oneFile: @js(__('ارفع ملفًا واحدًا فقط.')) } });
+  const excelInput = modal.querySelector('#attendanceImportFile');
+  const deviceInput = modal.querySelector('#attendanceImportDeviceFile');
+  const choiceBox = modal.querySelector('[data-att-choice]');
+  const pickedBox = modal.querySelector('[data-att-picked]');
+  const pickedLabel = modal.querySelector('[data-att-picked-label]');
+  const pickedFile = modal.querySelector('[data-att-picked-file]');
+  const sourceField = modal.querySelector('input[name=import_source]');
   const panel = modal.querySelector('[data-att-progress]');
   const bar = modal.querySelector('[data-att-progress-bar]');
   const label = modal.querySelector('[data-att-progress-label]');
   const errBox = modal.querySelector('[data-att-error]');
   const submitBtn = form.querySelector('button[type=submit]');
   const showErr = (m) => { errBox.hidden = !m; errBox.textContent = m || ''; };
+  const dropzoneOptions = { maxBytes: 20 * 1024 * 1024, i18n: { title: @js(__('اسحب الملف وأفلته هنا، أو اضغط للاختيار')), badType: @js(__('نوع الملف غير مدعوم. المسموح: ')), tooBig: @js(__('الملف أكبر من الحجم المسموح (')), oneFile: @js(__('ارفع ملفًا واحدًا فقط.')) } };
+  let activeInput = null;
+  const zoneOf = (el) => (el.parentElement && el.parentElement.classList.contains('import-dropzone') ? el.parentElement : null);
+  const showZone = (el, visible) => { const zone = zoneOf(el); if (zone) zone.hidden = !visible; };
+  const showPicked = (fileName) => { pickedFile.textContent = fileName ? '— ' + fileName : ''; submitBtn.disabled = !fileName; };
+  const resetChoice = () => {
+    [excelInput, deviceInput].forEach((el) => {
+      el.value = ''; el.disabled = true; showZone(el, false);
+      const zone = zoneOf(el);
+      const shown = zone ? zone.querySelector('.dz-file') : null;
+      if (shown) { shown.textContent = ''; shown.hidden = true; }
+    });
+    activeInput = null; sourceField.value = '';
+    choiceBox.hidden = false; pickedBox.hidden = true;
+    showPicked(''); showErr('');
+  };
+  const chooseSource = (source) => {
+    const isDevice = source === 'device';
+    activeInput = isDevice ? deviceInput : excelInput;
+    excelInput.disabled = isDevice;
+    deviceInput.disabled = !isDevice;
+    sourceField.value = isDevice ? 'device' : 'excel';
+    pickedLabel.textContent = isDevice ? @js(__('ملف جهاز بصمة (.dat)')) : @js(__('ملف Excel أو CSV'));
+    choiceBox.hidden = true; pickedBox.hidden = false;
+    showPicked(''); showErr('');
+    window.MasarImportDropzone?.init(activeInput, dropzoneOptions);
+    [excelInput, deviceInput].forEach((el) => showZone(el, el === activeInput));
+    activeInput.click();
+  };
+  modal.querySelectorAll('[data-att-source]').forEach((btn) => btn.addEventListener('click', () => chooseSource(btn.dataset.attSource)));
+  modal.querySelector('[data-att-change]').addEventListener('click', resetChoice);
+  [excelInput, deviceInput].forEach((el) => el.addEventListener('change', () => {
+    if (el !== activeInput) return;
+    showPicked(el.files && el.files[0] ? el.files[0].name : '');
+  }));
+  modal.addEventListener('hidden.bs.modal', resetChoice);
   form.addEventListener('submit', (e) => {
     if (!window.XMLHttpRequest || !window.FormData) return;
     e.preventDefault();
     showErr('');
-    if (!input.files.length) { showErr(@js(__('اختر ملفًا أولًا.'))); return; }
+    const fileInput = activeInput;
+    if (!fileInput || !fileInput.files.length) { showErr(@js(__('اختر ملفًا أولًا.'))); return; }
     const xhr = new XMLHttpRequest();
     xhr.open('POST', form.action);
     xhr.setRequestHeader('Accept', 'application/json');

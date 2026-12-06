@@ -55,6 +55,7 @@ class AttendanceImportController extends Controller
             // The type is decided by the file's content, not its extension: an Excel workbook,
             // a delimited text file, or the .dat ATTLOG export of a fingerprint device.
             'file' => ['required_without:import_token', 'file', 'max:20480'],
+            'import_source' => ['nullable', 'string', 'in:excel,device'],
             'import_token' => ['nullable', 'uuid'],
         ]);
 
@@ -64,8 +65,9 @@ class AttendanceImportController extends Controller
         if ($request->hasFile('file')) {
             $this->purgeStaleImports();
             $file = $request->file('file');
+            $declaredSource = (string) $request->input('import_source', '');
             try {
-                [$sheets, $storedExtension, $source, $deviceStats] = $this->readUploadedFile((string) $file->getRealPath());
+                [$sheets, $storedExtension, $source, $deviceStats] = $this->readUploadedFile((string) $file->getRealPath(), $declaredSource);
             } catch (\Throwable $exception) {
                 return $this->previewFailure($request, __('تعذر قراءة الملف: ') . $exception->getMessage());
             }
@@ -80,6 +82,7 @@ class AttendanceImportController extends Controller
                 'user_id' => (int) $request->user()->id,
                 'file_name' => $file->getClientOriginalName(),
                 'source' => $source,
+                'declared_source' => $declaredSource !== '' ? $declaredSource : null,
                 'device_stats' => $deviceStats,
                 'created_at' => now()->toIso8601String(),
             ]));
@@ -123,11 +126,13 @@ class AttendanceImportController extends Controller
 
     /**
      * Decide what the uploaded file is from its content and read it into the
-     * sheet shape the rest of the import uses.
+     * sheet shape the rest of the import uses. The type the user picked in the
+     * modal is only a hint: content decides, so a file picked through the wrong
+     * choice still imports instead of failing.
      *
      * @return array{0: array<int, array{name: string, rows: array<int, array<int, string>>, device?: string}>, 1: string, 2: string, 3: ?array}
      */
-    private function readUploadedFile(string $path): array
+    private function readUploadedFile(string $path, string $declaredSource = ''): array
     {
         $head = (string) @file_get_contents($path, false, null, 0, 4096);
         if ($head === '') {
@@ -156,6 +161,10 @@ class AttendanceImportController extends Controller
         // A binary device file (a real .dat that is not the text export) must never be read as text.
         if (str_contains($head, "\0") || preg_match('/[\x01-\x08\x0B\x0C\x0E-\x1F]/', $head)) {
             throw new \RuntimeException('هذا الملف ليس ملف تصدير بصمات مدعومًا من الجهاز. صدّر البصمات من برنامج الجهاز بصيغة .dat النصية أو Excel ثم أعد المحاولة.');
+        }
+
+        if ($declaredSource === 'device') {
+            throw new \RuntimeException('الملف ليس ملف بصمات نصيًا من الجهاز: لم يُعثر فيه على بصمات بالصيغة المتوقعة (كود، تاريخ ووقت، نوع البصمة). صدّره من برنامج الجهاز بصيغة .dat النصية أو استخدم «استيراد من ملف Excel».');
         }
 
         return [$this->reader->readAll($path, 'csv'), 'csv', 'workbook', null];
