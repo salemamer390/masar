@@ -358,6 +358,28 @@ $recordModels = $attendances->getCollection()->pluck('model')->filter()->values(
   .attendance-import-modal .import-picked{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(25,135,84,.3);background:rgba(25,135,84,.06);border-radius:10px;padding:10px 12px}
   @media(max-width:575.98px){.attendance-import-modal .import-choice{grid-template-columns:1fr}}
   .attendance-import-modal .import-choice[hidden],.attendance-import-modal .import-picked[hidden],.attendance-import-modal .import-dropzone[hidden]{display:none!important}
+  /* Fit the import modal inside the viewport at 100% zoom: the header and the
+     footer stay put and only the middle of the dialog scrolls. */
+  .attendance-import-modal .modal-dialog{max-height:90vh}
+  .attendance-import-modal .odir-import{max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+  .attendance-import-modal .odir-import>form{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+  .attendance-import-modal .odir-import .modal-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  .attendance-import-modal .odir-import .modal-footer{flex:0 0 auto}
+  /* Trim the step-1 vertical bulk so the whole dialog fits a 768px-tall screen. */
+  .attendance-import-modal .odir-import .modal-header{padding:14px 22px}
+  .attendance-import-modal .odir-import .modal-body{padding:16px 22px}
+  .attendance-import-modal .odir-import .modal-footer{padding:12px 22px}
+  .attendance-import-modal .odir-import .modal-title{font-size:1.1rem;margin-bottom:0!important}
+  .attendance-import-modal .import-stepper{margin-bottom:.65rem!important;font-size:.82rem;gap:8px}
+  .attendance-import-modal .step-number{width:24px;height:24px;font-size:.78rem}
+  .attendance-import-modal .import-help{margin-bottom:.65rem!important;font-size:.8rem;line-height:1.55}
+  .attendance-import-modal .import-choice-card{padding:12px 10px;gap:2px}
+  .attendance-import-modal .import-choice-card i{font-size:1.3rem}
+  .attendance-import-modal .import-picked{padding:6px 10px}
+  .attendance-import-modal .odir-import .import-dropzone{padding:14px 16px;margin-bottom:10px}
+  .attendance-import-modal .odir-import .import-dropzone .bi-cloud-arrow-up{font-size:1.4rem;margin-bottom:0}
+  .attendance-import-modal .odir-import .import-dropzone input{margin-top:6px}
+  .attendance-import-modal .form-text{margin-top:.3rem;font-size:.75rem}
 </style>
 @endpush
 @push('scripts')

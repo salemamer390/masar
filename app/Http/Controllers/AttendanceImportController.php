@@ -101,7 +101,7 @@ class AttendanceImportController extends Controller
         }
 
         $analysis = $this->analyzer->analyze($sheets);
-        [$units, $skipped] = $this->buildUnits($analysis);
+        [$units, $skipped] = $this->buildUnits($analysis, $sheets);
         if (!$units) {
             $this->deleteTempImport($token);
             $reasons = collect($skipped)->map(fn ($s) => "ورقة «{$s['name']}»: {$s['skip_reason']}")->implode(' ');
@@ -196,7 +196,7 @@ class AttendanceImportController extends Controller
             }
             [$sheets, $fileName] = $temp;
             $analysis = $this->analyzer->analyze($sheets);
-            [$units, $skipped] = $this->buildUnits($analysis);
+            [$units, $skipped] = $this->buildUnits($analysis, $sheets);
             $unit = collect($units)->firstWhere('key', $validated['unit']);
             if (!$unit) {
                 $this->deleteTempImport($token);
@@ -318,7 +318,7 @@ class AttendanceImportController extends Controller
         $temp = $this->loadTempImport((string) $request->input('import_token'), $request);
         abort_unless($temp, 410, __('انتهت صلاحية الملف. أعد رفعه.'));
         [$sheets] = $temp;
-        [$units] = $this->buildUnits($this->analyzer->analyze($sheets));
+        [$units] = $this->buildUnits($this->analyzer->analyze($sheets), $sheets);
         $unit = collect($units)->firstWhere('key', $request->input('unit'));
         abort_unless($unit, 422);
         $map = $this->applyPostedMap($unit['map'], $this->sanitisePostedMap($request->input('map', [])), count($unit['headers']));
@@ -528,7 +528,7 @@ class AttendanceImportController extends Controller
      * one unit each; per-employee sheets with the same table shape form one
      * combined unit. Everything else is reported, never dropped silently.
      */
-    private function buildUnits(array $analysis): array
+    private function buildUnits(array $analysis, array $sheets = []): array
     {
         $units = [];
         $skipped = [];
@@ -548,6 +548,7 @@ class AttendanceImportController extends Controller
                 'sheets' => [$sheet],
                 'headers' => $sheet['headers'],
                 'map' => $sheet['map'],
+                'raw_sample' => $this->rawSample($sheet, $sheets[$sheet['index']]['rows'] ?? []),
                 'device' => $sheet['device'] ?? null,
                 'device_stats' => $sheet['device_stats'] ?? null,
             ];
@@ -559,9 +560,34 @@ class AttendanceImportController extends Controller
                 'sheets' => $group,
                 'headers' => $group[0]['headers'],
                 'map' => $group[0]['map'],
+                'raw_sample' => $this->rawSample($group[0], $sheets[$group[0]['index']]['rows'] ?? []),
             ];
         }
         return [$units, $skipped];
+    }
+
+    /**
+     * The first rows of the sheet exactly as the file was read, so the mapping
+     * step shows real data before anything is resolved against employees.
+     *
+     * @return array<int, array<int, string>>
+     */
+    private function rawSample(array $sheet, ?array $rows = null, int $limit = 8): array
+    {
+        $rows = $rows ?? ($sheet['rows'] ?? []);
+        ksort($rows);
+        $headerRow = (int) ($sheet['header_row'] ?? 0);
+        $columns = count($sheet['headers'] ?? []);
+        $sample = [];
+        foreach ($rows as $number => $row) {
+            if ((int) $number <= $headerRow) continue;
+            $cells = [];
+            for ($i = 0; $i < $columns; $i++) $cells[] = trim((string) ($row[$i] ?? ''));
+            if (implode('', $cells) === '') continue;
+            $sample[] = $cells;
+            if (count($sample) >= $limit) break;
+        }
+        return $sample;
     }
 
     private function validateMapForLayout(string $layout, array $map, array $options = []): ?string
