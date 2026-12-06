@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
+use App\Models\Company;
 use App\Models\CompanySubscription;
 use App\Models\Employee;
 use App\Models\SubscriptionPlan;
 use App\Models\SubscriptionRenewalRequest;
 use App\Models\User;
+use Illuminate\Http\Request;
 
 class CompanyAccountController extends Controller
 {
@@ -54,8 +57,51 @@ class CompanyAccountController extends Controller
             ->limit(10)
             ->get();
 
+        $company = Company::find($companyId);
+
         return view('company.account', compact(
-            'subscription', 'employeeCount', 'users', 'plans', 'renewals'
+            'subscription', 'employeeCount', 'users', 'plans', 'renewals', 'company'
         ));
+    }
+
+    /**
+     * Rename the authenticated company. Only the display name is written; the
+     * slug, subscription and every other field stay as they are. The payslip and
+     * every report read companies.name, so the new name shows there immediately.
+     */
+    public function updateName(Request $request)
+    {
+        $user = auth()->user();
+
+        abort_unless($user?->company_id, 403, __('الحساب غير مرتبط بشركة.'));
+        abort_unless($user->role?->name === 'company_manager', 403, __('تعديل اسم الشركة متاح لمدير الشركة فقط.'));
+
+        // Same rule as registration: required, text, up to 190 characters.
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:190'],
+        ], [], ['name' => __('اسم الشركة')]);
+
+        $name = trim(preg_replace('/\s+/u', ' ', $data['name']) ?? '');
+        if ($name === '') {
+            return back()->withErrors(['name' => __('اكتب اسم الشركة.')])->withInput();
+        }
+
+        $company = Company::findOrFail($user->company_id);
+        if ($name === $company->name) {
+            return back()->with('toast', __('اسم الشركة لم يتغير.'));
+        }
+
+        $oldName = $company->name;
+        $company->update(['name' => $name]);
+        ActivityLog::record(
+            'company_rename',
+            "تم تغيير اسم الشركة من «{$oldName}» إلى «{$name}».",
+            $company,
+            ['name' => $oldName],
+            ['name' => $name],
+            'company'
+        );
+
+        return back()->with('toast', __('تم حفظ اسم الشركة. سيظهر بالاسم الجديد في قسيمة الراتب وكل التقارير.'));
     }
 }
