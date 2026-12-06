@@ -375,8 +375,8 @@ $recordModels = $attendances->getCollection()->pluck('model')->filter()->values(
             <div class="import-stepper mb-4"><span class="text-primary"><b class="step-number">1</b>رفع الملف</span><span><b class="step-number">2</b>الأوراق</span><span><b class="step-number">3</b>المراجعة</span><span><b class="step-number">4</b>النتيجة</span></div>
             <div class="import-help mb-3">اختر نوع الملف أولًا: ملف Excel (xlsx أو CSV)، أو ملف <b>.dat</b> المصدَّر من جهاز البصمة. يدعم الملف ثلاثة أشكال: سجلات يومية (صف لكل موظف ويوم)، أو بصمات خام (صف لكل بصمة)، أو ورقة لكل موظف. المطابقة بكود الموظف — البصمة الأولى للحضور والثانية للانصراف، والاسم للمراجعة فقط. تُعرض معاينة قبل الحفظ لتأكيد الورقة وتعيين الأعمدة. لا يُحفظ أي شيء قبل اعتمادك.</div>
             <div class="import-choice" data-att-choice>
-              <button type="button" class="import-choice-card" data-att-source="excel"><i class="bi bi-file-earmark-spreadsheet"></i><b>استيراد من ملف Excel</b><small>ملف xlsx أو CSV من جهاز الكمبيوتر</small></button>
-              <button type="button" class="import-choice-card" data-att-source="device"><i class="bi bi-fingerprint"></i><b>استيراد ملف جهاز بصمة</b><small>ملف .dat المصدَّر من جهاز البصمة</small></button>
+              <button type="button" class="import-choice-card" data-att-source="excel"><i class="bi bi-file-earmark-spreadsheet"></i><b>ملف Excel</b><small>ملف xlsx أو CSV من جهاز الكمبيوتر</small></button>
+              <button type="button" class="import-choice-card" data-att-source="device"><i class="bi bi-fingerprint"></i><b>ملف جهاز بصمة</b><small>ملف .dat المصدَّر من جهاز البصمة</small></button>
             </div>
             <div class="import-picked" data-att-picked hidden>
               <div><i class="bi bi-check2-circle text-success"></i> <b data-att-picked-label></b> <span class="text-muted small" data-att-picked-file></span></div>
