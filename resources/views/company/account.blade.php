@@ -13,6 +13,20 @@
     $remaining = max($limit - $employeeCount, 0);
 @endphp
 <div class="company-account-page">
+    @if($company && auth()->user()?->role?->name === 'company_manager')
+    <section class="company-account-card company-data-card">
+        <div class="company-account-card__heading"><i class="bi bi-building"></i><div><h2>{{ __('بيانات الشركة') }}</h2><small>{{ __('الاسم الذي يظهر في قسيمة الراتب وكل التقارير') }}</small></div></div>
+        <form method="POST" action="{{ route('company.name.update') }}" class="company-data-form" autocomplete="off">@csrf @method('PUT')
+            <div class="company-data-field">
+                <label class="form-label" for="companyName">{{ __('اسم الشركة') }}</label>
+                <input id="companyName" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $company->name) }}" maxlength="190" required>
+                @error('name')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+            </div>
+            <button class="btn btn-primary">{{ __('حفظ الاسم') }}</button>
+        </form>
+        <p class="company-data-hint">{{ __('تغيير الاسم لا يغيّر رابط الدخول ولا معرف الشركة، ويظهر فورًا في قسيمة الراتب.') }}</p>
+    </section>
+    @endif
     <div class="company-account-hero page-head"><a class="btn btn-primary" href="{{ route('users.index') }}"><i class="bi bi-people ms-1"></i> {{ __('إدارة حسابات HR') }}</a></div>
     @if($subscription?->plan)
     <div class="company-account-grid">
