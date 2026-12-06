@@ -170,6 +170,12 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
     Route::post('/company/renewals', [SubscriptionRenewalController::class, 'store'])
         ->middleware('permission:users.view')
         ->name('company.renewals.store');
+    // Renaming the company itself. Only the display name changes; the slug stays
+    // frozen so logins and URLs never break. Guarded to company_manager inside
+    // the controller (the owner of the company account).
+    Route::put('/company/name', [CompanyAccountController::class, 'updateName'])
+        ->middleware('permission:users.view')
+        ->name('company.name.update');
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])
@@ -751,6 +757,9 @@ Route::middleware(['no_auth_cache', 'owner'])->prefix('owner')->name('owner.')->
     Route::delete('/companies/{company}', [\App\Http\Controllers\OwnerDashboardController::class, 'destroyCompany'])->middleware('throttle:6,1')->name('companies.destroy');
     Route::post('/erasure/retry-files', [\App\Http\Controllers\OwnerDashboardController::class, 'retryErasureFiles'])->middleware('throttle:6,1')->name('erasure.retry');
     Route::put('/companies/{company}/manager-password', [\App\Http\Controllers\OwnerDashboardController::class, 'resetManagerPassword'])->middleware('throttle:6,1')->name('companies.manager-password');
+    // Renaming a company from the platform side. Same rule as the company's own
+    // screen: the display name changes, the slug is never touched.
+    Route::put('/companies/{company}/name', [\App\Http\Controllers\OwnerDashboardController::class, 'updateCompanyName'])->middleware('throttle:12,1')->name('companies.name.update');
     Route::put('/renewals/{renewal}', [\App\Http\Controllers\OwnerDashboardController::class, 'updateRenewal'])->name('renewals.update');
     Route::put('/support-messages/{supportMessage}/read', [\App\Http\Controllers\OwnerSupportController::class, 'toggleRead'])->name('support.read');
     Route::delete('/support-messages/{supportMessage}', [\App\Http\Controllers\OwnerSupportController::class, 'destroy'])->name('support.destroy');
