@@ -374,8 +374,12 @@
 @endif
 @foreach($companies as $company) @php $d=$companyDetails[$company->id] ?? null; $sub=$d['subscription'] ?? null; $admins=$d['admins'] ?? collect(); $first=$admins->first(); $originInvite=($invitesReady ?? false) ? $company->invite : null; @endphp
 <div class="modal fade" id="companyDetails{{$company->id}}" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h5>{{ __('تفاصيل الشركة') }}: {{$company->name}}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">
+<form method="POST" action="{{route('owner.companies.name.update',$company)}}" class="company-rename" autocomplete="off">@csrf @method('PUT')
+<label class="form-label" for="companyName{{$company->id}}">{{ __('اسم الشركة') }}</label>
+<div class="company-rename-row"><input id="companyName{{$company->id}}" name="name" class="form-control" value="{{ $company->name }}" maxlength="190" required><button class="btn btn-primary">{{ __('حفظ الاسم') }}</button></div>
+<small class="muted">{{ __('هذا الاسم يظهر في قسيمة الراتب وكل التقارير. تغييره لا يغيّر رابط الدخول ولا معرف الشركة.') }}</small>
+</form>
 <dl class="company-details">
-<div><dt>{{ __('اسم الشركة') }}</dt><dd>{{$company->name}}</dd></div>
 <div><dt>{{ __('المعرف (slug)') }}</dt><dd>{{$company->slug}}</dd></div>
 <div><dt>{{ __('الحالة') }}</dt><dd>{{$company->status==='active'?__('نشطة'):__('موقوفة')}}</dd></div>
 <div><dt>{{ __('البريد') }}</dt><dd>{{$company->email ?: '—'}}</dd></div>
