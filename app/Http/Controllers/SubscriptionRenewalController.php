@@ -18,7 +18,7 @@ class SubscriptionRenewalController extends Controller
     {
         $user = $request->user();
         abort_unless($user?->company_id, 403);
-        abort_unless($user->role?->name === 'hr_manager', 403, __('طلب التجديد متاح لمدير الشركة فقط.'));
+        abort_unless(in_array($user->role?->name, ['hr_manager', 'company_manager'], true), 403, __('طلب التجديد متاح لمدير الشركة فقط.'));
         $data = $request->validate([
             'request_type' => ['required', 'in:renewal,upgrade,change'],
             'plan_id' => ['required', 'exists:subscription_plans,id'],
