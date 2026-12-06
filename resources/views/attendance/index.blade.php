@@ -362,10 +362,10 @@ $recordModels = $attendances->getCollection()->pluck('model')->filter()->values(
           @csrf
           <div class="modal-body">
             <div class="import-stepper mb-4"><span class="text-primary"><b class="step-number">1</b>رفع الملف</span><span><b class="step-number">2</b>الأوراق</span><span><b class="step-number">3</b>المراجعة</span><span><b class="step-number">4</b>النتيجة</span></div>
-            <div class="import-help mb-3">يدعم الملف ثلاثة أشكال: سجلات يومية (صف لكل موظف ويوم)، أو بصمات خام (صف لكل بصمة)، أو ورقة لكل موظف. المطابقة بكود الموظف — البصمة الأولى للحضور والثانية للانصراف، والاسم للمراجعة فقط. تُعرض معاينة قبل الحفظ لتأكيد الورقة وتعيين الأعمدة. لا يُحفظ أي شيء قبل اعتمادك.</div>
+            <div class="import-help mb-3">يقبل الملف: ملف Excel (xlsx)، أو CSV، أو ملف <b>.dat</b> المصدَّر من جهاز البصمة. يدعم الملف ثلاثة أشكال: سجلات يومية (صف لكل موظف ويوم)، أو بصمات خام (صف لكل بصمة)، أو ورقة لكل موظف. المطابقة بكود الموظف — البصمة الأولى للحضور والثانية للانصراف، والاسم للمراجعة فقط. تُعرض معاينة قبل الحفظ لتأكيد الورقة وتعيين الأعمدة. لا يُحفظ أي شيء قبل اعتمادك.</div>
             <label class="form-label" for="attendanceImportFile">ملف السجلات</label>
-            <input class="form-control" id="attendanceImportFile" type="file" name="file" accept=".xlsx,.csv,.txt" required>
-            <div class="form-text">الحد الأقصى 20MB. السجلات الموجودة لن تُحدّث إلا بعد موافقتك في المعاينة.</div>
+            <input class="form-control" id="attendanceImportFile" type="file" name="file" accept=".xlsx,.csv,.txt,.dat" required>
+            <div class="form-text">الحد الأقصى 20MB. يُقبل ملف .dat النصي من جهاز البصمة أو ملف Excel أو CSV. السجلات الموجودة لن تُحدّث إلا بعد موافقتك في المعاينة.</div>
           </div>
           <div class="px-3 pb-2" data-att-progress hidden role="status" aria-live="polite"><div class="small mb-1" data-att-progress-label>{{ __('جارٍ رفع الملف...') }}</div><progress class="w-100" max="100" data-att-progress-bar aria-label="{{ __('تقدم رفع الملف') }}"></progress></div>
           <div class="alert alert-danger small mx-3" data-att-error hidden role="alert"></div>
