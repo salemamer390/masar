@@ -52,4 +52,4 @@
         $brandGraph[] = ['@type' => 'BreadcrumbList', 'itemListElement' => $crumbList];
     }
 @endphp
-<script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@graph' => $brandGraph], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+<script type="application/ld+json">{!! json_encode(['@'.'context' => 'https://schema.org', '@graph' => $brandGraph], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
