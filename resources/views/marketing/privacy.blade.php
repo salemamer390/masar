@@ -155,6 +155,6 @@
 
 <p>{{ \App\Http\Middleware\SetLocale::isRtl() ? 'وقد تختلف مدة الاحتفاظ باختلاف نوع البيانات والغرض منها والالتز' : __('وقد تختلف مدة الاحتفاظ باختلاف نوع البيانات والغرض منها والالتز') }}</p>
 
-</main><footer class="footer">{{ \App\Http\Middleware\SetLocale::isRtl() ? '© 2026 اودير HR — جميع الحقوق محفوظة　·' : __('© 2026 اودير HR — جميع الحقوق محفوظة　·') }}　<a href="{{ route('site.privacy') }}">{{ \App\Http\Middleware\SetLocale::isRtl() ? 'سياسة الخصوصية' : __('سياسة الخصوصية') }}</a>　·　<a href="{{ route('site.terms') }}">{{ \App\Http\Middleware\SetLocale::isRtl() ? 'شروط الاستخدام' : __('شروط الاستخدام') }}</a>@include('marketing.footer-brand')</footer>@include('components.pwa-register')
+</main><footer class="footer">{{ \App\Http\Middleware\SetLocale::isRtl() ? '© 2026 اودير HR — جميع الحقوق محفوظة　·' : __('© 2026 اودير HR — جميع الحقوق محفوظة　·') }}　<a href="{{ route('site.privacy') }}">{{ \App\Http\Middleware\SetLocale::isRtl() ? 'سياسة الخصوصية' : __('سياسة الخصوصية') }}</a>　·　<a href="{{ route('site.terms') }}">{{ \App\Http\Middleware\SetLocale::isRtl() ? 'شروط الاستخدام' : __('شروط الاستخدام') }}</a>　·　@include('marketing.footer-brand')</footer>@include('components.pwa-register')
 @include('components.support-widget')
 </body></html>
