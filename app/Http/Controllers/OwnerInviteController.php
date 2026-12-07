@@ -213,6 +213,8 @@ class OwnerInviteController extends Controller
         $invite = $invites->createForPlatform(auth('owner')->user(), [
             'note' => __('طلب دعوة: :name', ['name' => $inviteRequest->name]),
             'email' => $inviteRequest->email,
+            'phone' => $inviteRequest->phone,
+            'requested_at' => $inviteRequest->created_at,
             'max_uses' => 1,
             'expires_at' => Carbon::now()->addDays(7),
         ]);

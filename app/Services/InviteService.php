@@ -139,7 +139,7 @@ class InviteService
      */
     public function createForPlatform(?User $user, array $options = []): Invite
     {
-        return Invite::create([
+        $attributes = [
             'code' => Invite::generateCode(),
             'company_id' => null,
             'created_by_user_id' => $user?->id,
@@ -147,7 +147,30 @@ class InviteService
             'email' => $options['email'] ?? null,
             'max_uses' => max(1, (int) ($options['max_uses'] ?? 1)),
             'expires_at' => $options['expires_at'] ?? null,
-        ]);
+        ];
+
+        // Kept on the invite so the request's phone and time survive the
+        // request being deleted. Guarded until the column update has run.
+        if ($this->inviteHasColumn('phone')) {
+            $attributes['phone'] = $options['phone'] ?? null;
+        }
+        if ($this->inviteHasColumn('requested_at')) {
+            $attributes['requested_at'] = $options['requested_at'] ?? null;
+        }
+
+        return Invite::create($attributes);
+    }
+
+    /** One column listing per request, so a loop of codes stays one check. */
+    private function inviteHasColumn(string $column): bool
+    {
+        static $columns = null;
+
+        if ($columns === null) {
+            $columns = Schema::getColumnListing('invites');
+        }
+
+        return in_array($column, $columns, true);
     }
 
     /** Guard for pages that read invites before the migration has run. */
