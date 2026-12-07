@@ -33,9 +33,9 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        // One field accepts either an email (HR accounts) or a username (employee
-        // accounts, created by HR). The value is resolved to one account first so
-        // Auth::attempt always runs against a single identity.
+        // One field accepts the email of a staff account, the email on an employee's
+        // own record, or a legacy username. The value is resolved to one account
+        // first so Auth::attempt always runs against a single identity.
         $data = $request->validate([
             'email' => ['required', 'string', 'max:190'],
             'password' => ['required'],
@@ -45,13 +45,20 @@ class AuthController extends Controller
         ]);
 
         $identifier = trim($data['email']);
-        $account = str_contains($identifier, '@')
-            ? User::where('email', $identifier)->first()
-            : User::where('username', $identifier)->first();
+        // Staff accounts sign in with the email on their own user row. Employee
+        // accounts sign in with the email on their employee record, read at this
+        // moment, so changing that email changes the login email immediately.
+        [$account, $ambiguous] = $this->resolveAccount($identifier);
+
+        if ($ambiguous) {
+            return back()->withErrors([
+                'email' => __('البريد الإلكتروني ده مربوط بأكثر من حساب. كلّم الـ HR.'),
+            ])->onlyInput('email');
+        }
 
         $credentials = ['email' => $account?->email ?? $identifier, 'password' => $data['password']];
-        if ($account && !$account->email) {
-            $credentials = ['username' => $identifier, 'password' => $data['password']];
+        if ($account && ($account->employee_id || !$account->email)) {
+            $credentials = ['username' => $account->username, 'password' => $data['password']];
         }
 
         $remember = $request->boolean('remember');
@@ -82,19 +89,8 @@ class AuthController extends Controller
 
             $request->session()->regenerate();
 
-            // The employee account has one page and no dashboard. It also only
-            // works while the company keeps the employee portal switched on.
+            // The employee account has one page and no dashboard.
             if ($user->role?->name === 'employee') {
-                if (!$user->company?->employee_portal_enabled) {
-                    Auth::logout();
-                    $request->session()->invalidate();
-                    $request->session()->regenerateToken();
-
-                    return back()->withErrors([
-                        'email' => __('صفحة الموظف متوقفة حاليًا في شركتك. كلم الـ HR.'),
-                    ])->onlyInput('email');
-                }
-
                 return redirect()->intended(route('me.index'));
             }
 
@@ -285,5 +281,47 @@ class AuthController extends Controller
             'site_success',
             __('تم تحديث كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.')
         );
+    }
+
+    /**
+     * Resolve the sign-in field to one account.
+     *
+     * A staff account matches its own email; an employee account matches the email
+     * on the employee record, which is the only place that email lives. Accounts
+     * created before that rule still carry an email on the user row and keep working
+     * as long as their employee record has no email of its own.
+     *
+     * @return array{0: ?User, 1: bool} the account and whether the email is ambiguous
+     */
+    private function resolveAccount(string $identifier): array
+    {
+        if (!str_contains($identifier, '@')) {
+            return [User::where('username', $identifier)->first(), false];
+        }
+
+        $email = mb_strtolower($identifier);
+
+        $staff = User::whereNull('employee_id')->whereRaw('LOWER(email) = ?', [$email])->first();
+        if ($staff) {
+            return [$staff, false];
+        }
+
+        $portal = User::whereNotNull('employee_id')
+            ->whereHas('employee', fn ($query) => $query->whereRaw('LOWER(email) = ?', [$email]))
+            ->limit(2)
+            ->get();
+        if ($portal->count() === 1) {
+            return [$portal->first(), false];
+        }
+        if ($portal->count() > 1) {
+            return [null, true];
+        }
+
+        $legacy = User::whereNotNull('employee_id')->whereRaw('LOWER(email) = ?', [$email])->first();
+        if ($legacy && !trim((string) $legacy->employee?->email)) {
+            return [$legacy, false];
+        }
+
+        return [null, false];
     }
 }

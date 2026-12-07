@@ -33,18 +33,6 @@ class EmployeePortalOnly
             return $next($request);
         }
 
-        // The company switch is checked on every request, so an open employee
-        // session ends the moment the company turns the portal off.
-        if (!$user->company?->employee_portal_enabled) {
-            auth()->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return $request->expectsJson()
-                ? response()->json(['success' => false, 'message' => __('صفحة الموظف متوقفة حاليًا.')], 403)
-                : redirect()->route('login')->withErrors(['email' => __('صفحة الموظف متوقفة حاليًا في شركتك.')]);
-        }
-
         $route = $request->route()?->getName();
 
         if ($route !== null && in_array($route, self::ALLOWED_ROUTES, true)) {

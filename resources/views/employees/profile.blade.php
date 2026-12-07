@@ -104,6 +104,11 @@ button.emp-badge{cursor:pointer}
 .emp-login-field input{width:100%;padding:10px 12px;border:1px solid #e6ecf5;border-radius:12px;font-family:inherit;font-size:14px;color:#0f1f3d;background:#fff}
 .emp-login-submit{padding:11px 22px;border-radius:12px;border:1px solid #1a73ff;background:#1a73ff;color:#fff;font-weight:800;font-family:inherit;cursor:pointer}
 .emp-login-hint{margin:12px 0 0;color:#7a88a3;font-size:12.5px}
+.emp-login-hint-warn{color:#b54708;font-weight:700}
+.emp-login-emailbox{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid #e6ecf5;border-radius:14px;background:#f7faff;margin-top:6px}
+.emp-login-emaillabel{font-size:12.5px;font-weight:700;color:#7a88a3}
+.emp-login-email{font-size:17px;color:#0f1f3d;font-weight:800;letter-spacing:.2px}
+.emp-login-note{font-size:12px;color:#7a88a3}
 .emp-login-error{display:block;color:#e5484d;font-size:12px;margin-top:6px}
 @media(max-width:991px){.emp-login-form{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){.emp-login-form{grid-template-columns:1fr}}
@@ -168,11 +173,13 @@ button.emp-badge{cursor:pointer}
     </div>
 
     @if(auth()->user()?->hasPermission('employees.edit'))
+    @php($loginEmail = \App\Http\Controllers\EmployeeLoginController::loginEmailFor($employee))
+    @php($loginEmailTaken = $loginEmail !== null && !$loginUser && \App\Http\Controllers\EmployeeLoginController::emailTakenByAnother($loginEmail, $employee))
     <section class="panel profile-panel mt-3 emp-login-panel" id="employee-portal-login">
         <div class="panel-head">
             <div>
                 <h3>{{ __('حساب بوابة الموظف') }}</h3>
-                <span>{{ __('اسم المستخدم وكلمة المرور اللي بيدخل بيهم الموظف على صفحته') }}</span>
+                <span>{{ __('الموظف بيدخل بصفحته ببريده الإلكتروني وكلمة مرور انت اللي بتعيّنها') }}</span>
             </div>
             @if($loginUser)
                 <span class="emp-login-state on">{{ __('الحساب موجود') }}</span>
@@ -181,51 +188,50 @@ button.emp-badge{cursor:pointer}
             @endif
         </div>
 
-        @if(!($employee->company?->employee_portal_enabled))
-            <p class="emp-login-hint">{{ __('بوابة الموظف متوقفة للشركة. الحساب بيتعمل عادي، لكن الدخول مش هيشتغل قبل ما مدير الشركة يشغّلها من حساب الشركة.') }}</p>
-        @endif
-
-        @if($loginUser)
-            <form method="POST" action="{{ route('employees.login.update', $employee) }}" class="emp-login-form" autocomplete="off">
-                @csrf
-                @method('PUT')
-                <div class="emp-login-field">
-                    <label for="portalUsername">{{ __('اسم المستخدم') }}</label>
-                    <input id="portalUsername" name="username" value="{{ old('username', $loginUser->username) }}" maxlength="60" required>
-                    @error('username')<span class="emp-login-error">{{ $message }}</span>@enderror
-                </div>
-                <div class="emp-login-field">
-                    <label for="portalPassword">{{ __('كلمة مرور جديدة') }}</label>
-                    <input id="portalPassword" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="{{ __('اتركها فاضية لو مش عايز تغيّرها') }}">
-                    @error('password')<span class="emp-login-error">{{ $message }}</span>@enderror
-                </div>
-                <div class="emp-login-field">
-                    <label for="portalPasswordConfirm">{{ __('تأكيد كلمة المرور') }}</label>
-                    <input id="portalPasswordConfirm" name="password_confirmation" type="password" minlength="8" autocomplete="new-password">
-                </div>
-                <button type="submit" class="emp-login-submit">{{ __('حفظ') }}</button>
-            </form>
-            <p class="emp-login-hint">{{ __('آخر دخول') }}: {{ $loginUser->last_login_at?->format('d/m/Y H:i') ?? __('لم يدخل بعد') }}</p>
+        @if($loginEmail === null)
+            <p class="emp-login-hint emp-login-hint-warn">{{ __('مفيش بريد إلكتروني على ملف الموظف، والموظف بيدخل ببريده. أضف البريد من بيانات الموظف الأول وبعدها اعمل الحساب.') }}</p>
+            <button type="button" class="emp-login-submit" data-bs-toggle="modal" data-bs-target="#employeeMasterModal">{{ __('إضافة البريد من بيانات الموظف') }}</button>
         @else
-            <form method="POST" action="{{ route('employees.login.store', $employee) }}" class="emp-login-form" autocomplete="off">
-                @csrf
-                <div class="emp-login-field">
-                    <label for="portalUsername">{{ __('اسم المستخدم') }}</label>
-                    <input id="portalUsername" name="username" value="{{ old('username') }}" maxlength="60" required placeholder="amersalem">
-                    @error('username')<span class="emp-login-error">{{ $message }}</span>@enderror
-                </div>
-                <div class="emp-login-field">
-                    <label for="portalPassword">{{ __('كلمة المرور') }}</label>
-                    <input id="portalPassword" name="password" type="password" minlength="8" required autocomplete="new-password">
-                    @error('password')<span class="emp-login-error">{{ $message }}</span>@enderror
-                </div>
-                <div class="emp-login-field">
-                    <label for="portalPasswordConfirm">{{ __('تأكيد كلمة المرور') }}</label>
-                    <input id="portalPasswordConfirm" name="password_confirmation" type="password" minlength="8" required autocomplete="new-password">
-                </div>
-                <button type="submit" class="emp-login-submit">{{ __('إنشاء الحساب') }}</button>
-            </form>
-            <p class="emp-login-hint">{{ __('سلّم اسم المستخدم وكلمة المرور للموظف بنفسك. مفيش إيميل ولا كود تفعيل.') }}</p>
+            <div class="emp-login-emailbox">
+                <span class="emp-login-emaillabel">{{ __('بريد الدخول') }}</span>
+                <b class="emp-login-email" dir="ltr">{{ $loginEmail }}</b>
+                <span class="emp-login-note">{{ __('ده البريد اللي الموظف بيدخل بيه. بيتغيّر مع بريد ملفه تلقائيًا، من غير أي حفظ تاني.') }}</span>
+            </div>
+
+            @if($loginUser)
+                <form method="POST" action="{{ route('employees.login.update', $employee) }}" class="emp-login-form" autocomplete="off">
+                    @csrf
+                    @method('PUT')
+                    <div class="emp-login-field">
+                        <label for="portalPassword">{{ __('كلمة مرور جديدة') }}</label>
+                        <input id="portalPassword" name="password" type="password" minlength="8" required autocomplete="new-password">
+                        @error('password')<span class="emp-login-error">{{ $message }}</span>@enderror
+                    </div>
+                    <div class="emp-login-field">
+                        <label for="portalPasswordConfirm">{{ __('تأكيد كلمة المرور') }}</label>
+                        <input id="portalPasswordConfirm" name="password_confirmation" type="password" minlength="8" required autocomplete="new-password">
+                    </div>
+                    <button type="submit" class="emp-login-submit">{{ __('حفظ') }}</button>
+                </form>
+                <p class="emp-login-hint">{{ __('آخر دخول') }}: {{ $loginUser->last_login_at?->format('d/m/Y H:i') ?? __('لم يدخل بعد') }}</p>
+            @elseif($loginEmailTaken)
+                <p class="emp-login-hint emp-login-hint-warn">{{ __('البريد ده مستخدم لحساب دخول تاني. غيّر بريد الموظف الأول، وبعدها اعمل الحساب.') }}</p>
+            @else
+                <form method="POST" action="{{ route('employees.login.store', $employee) }}" class="emp-login-form" autocomplete="off">
+                    @csrf
+                    <div class="emp-login-field">
+                        <label for="portalPassword">{{ __('كلمة المرور') }}</label>
+                        <input id="portalPassword" name="password" type="password" minlength="8" required autocomplete="new-password">
+                        @error('password')<span class="emp-login-error">{{ $message }}</span>@enderror
+                    </div>
+                    <div class="emp-login-field">
+                        <label for="portalPasswordConfirm">{{ __('تأكيد كلمة المرور') }}</label>
+                        <input id="portalPasswordConfirm" name="password_confirmation" type="password" minlength="8" required autocomplete="new-password">
+                    </div>
+                    <button type="submit" class="emp-login-submit">{{ __('إنشاء الحساب') }}</button>
+                </form>
+                <p class="emp-login-hint">{{ __('سلّم الموظف بريده وكلمة المرور بنفسك. مفيش إيميل ولا كود تفعيل.') }}</p>
+            @endif
         @endif
     </section>
     @endif
