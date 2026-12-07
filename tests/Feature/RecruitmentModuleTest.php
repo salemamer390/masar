@@ -63,11 +63,20 @@ class RecruitmentModuleTest extends TestCase
         $this->actingAs($this->userA)->get(route('recruitment.board'))->assertSee('Alpha Candidate');
     }
 
-    public function test_sidebar_group_is_collapsed_unless_on_a_recruitment_page(): void
+    public function test_recruitment_is_one_page_with_tabs_and_a_single_sidebar_entry(): void
     {
-        $this->actingAs($this->userA)->get(route('employees.index'))->assertOk()
-            ->assertSee('data-side-group-toggle', false)->assertSee('aria-expanded="false"', false)->assertDontSee('side-group is-open', false);
-        $this->actingAs($this->userA)->get(route('recruitment.jobs'))->assertSee('side-group is-open', false);
+        $routes = ['recruitment.board', 'recruitment.interviews', 'recruitment.jobs'];
+        foreach ($routes as $route) {
+            $html = $this->actingAs($this->userA)->get(route($route))->assertOk()->getContent();
+            $this->assertStringContainsString('class="rc-tabs"', $html);
+            $this->assertStringContainsString('class="rc-tab active" href="' . route($route) . '"', $html);
+            foreach ($routes as $other) {
+                $this->assertStringContainsString('href="' . route($other) . '"', $html);
+            }
+            // The old expandable sidebar group is gone: one entry opens the page.
+            $this->assertStringNotContainsString('data-side-group-toggle', $html);
+            $this->assertStringContainsString('href="' . route('recruitment.board') . '" class="nav-item active"', $html);
+        }
     }
 
     public function test_other_company_records_are_invisible_and_untouchable(): void

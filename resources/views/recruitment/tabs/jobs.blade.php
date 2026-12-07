@@ -1,9 +1,6 @@
-@extends('layouts.app')
-@section('title', __('الوظائف'))
 @php $canEdit = auth()->user()?->hasPermission('employees.edit'); @endphp
-@section('content')
 <div class="rc-head">
-  <div><h1>{{ __('الوظائف') }}</h1><p>{{ __('كل وظيفة مفتوحة مع عدد المرشحين في كل مرحلة من مراحل التوظيف.') }}</p></div>
+  <div><p>{{ __('كل وظيفة مفتوحة مع عدد المرشحين في كل مرحلة من مراحل التوظيف.') }}</p></div>
   <div class="rc-actions">
     @if($canEdit)<button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#jobModal" data-job-new><i class="bi bi-plus-lg"></i> {{ __('إضافة وظيفة') }}</button>@endif
     <a class="btn btn-light" href="{{ route('recruitment.board') }}"><i class="bi bi-kanban"></i> {{ __('لوحة المرشحين') }}</a>
@@ -57,7 +54,7 @@
   </form>
 </div></div></div>
 @endif
-@endsection
+
 @push('scripts')
 <script>
 (function(){
