@@ -139,7 +139,7 @@ Route::middleware('guest')->group(function () {
 });
 
 // Authenticated Routes
-Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware\EnsureGuidedTourCompleted::class, \App\Http\Middleware\EnsureEmailConfirmed::class, \App\Http\Middleware\RunEmailConfirmationReminders::class, \App\Http\Middleware\RunLeaveConflictReminders::class, \App\Http\Middleware\RunAttendanceArchiveSync::class])->group(function () {
+Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware\EnsureGuidedTourCompleted::class, \App\Http\Middleware\EnsureEmailConfirmed::class, \App\Http\Middleware\RunEmailConfirmationReminders::class, \App\Http\Middleware\RunLeaveConflictReminders::class, \App\Http\Middleware\RunAttendanceArchiveSync::class, \App\Http\Middleware\RunPayrollPeriodClose::class])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::post('/email/verification-notification', [\App\Http\Controllers\EmailVerificationController::class, 'resend'])
         ->middleware('throttle:3,10')->name('verification.send');
