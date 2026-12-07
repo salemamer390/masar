@@ -10,16 +10,7 @@
   @if(auth()->user()?->hasPermission('penalties.view'))<a href="{{ route('discipline.index') }}" class="nav-item {{ request()->routeIs('discipline.*') ? 'active' : '' }}"><i class="bi bi-exclamation-octagon-fill"></i><span>{{ __('الجزاءات والمخالفات') }}</span></a>@endif
   @if(auth()->user()?->hasPermission('requests.view'))<a href="{{ route('requests.index') }}" class="nav-item {{ request()->routeIs('requests.*') ? 'active' : '' }}"><i class="bi bi-file-earmark-text-fill"></i><span>{{ __('الطلبات') }}</span></a>@endif
   @if(auth()->user()?->hasPermission('employees.view') && auth()->user()?->company_id)
-  @php $recruitOpen = request()->routeIs('recruitment.*'); @endphp
-  <div class="side-group {{ $recruitOpen ? 'is-open' : '' }}" data-side-group>
-    <button type="button" class="side-group-toggle" data-side-group-toggle aria-expanded="{{ $recruitOpen ? 'true' : 'false' }}"><span>{{ __('التوظيف') }}</span><i class="bi bi-chevron-down"></i></button>
-    <div class="side-group-items">
-      <a href="{{ route('recruitment.board') }}" class="nav-item {{ request()->routeIs('recruitment.board') ? 'active' : '' }}"><i class="bi bi-kanban"></i><span>{{ __('لوحة المرشحين') }}</span></a>
-      <a href="{{ route('recruitment.jobs') }}" class="nav-item {{ request()->routeIs('recruitment.jobs*') ? 'active' : '' }}"><i class="bi bi-briefcase-fill"></i><span>{{ __('الوظائف') }}</span></a>
-      <a href="{{ route('recruitment.interviews') }}" class="nav-item {{ request()->routeIs('recruitment.interviews*') ? 'active' : '' }}"><i class="bi bi-calendar-event"></i><span>{{ __('المقابلات') }}</span></a>
-    </div>
-  </div>
-  <script>document.querySelector('[data-side-group-toggle]')?.addEventListener('click',function(){var g=this.closest('[data-side-group]');var o=g.classList.toggle('is-open');this.setAttribute('aria-expanded',o?'true':'false')})</script>
+  <a href="{{ route('recruitment.board') }}" class="nav-item {{ request()->routeIs('recruitment.*') ? 'active' : '' }}"><i class="bi bi-person-workspace"></i><span>{{ __('التوظيف') }}</span></a>
   @endif
   <div class="side-section">{{ __('الرواتب والتأمينات') }}</div>
   @if(auth()->user()?->hasPermission('salary.view'))<a href="{{ route('salaries.index') }}" class="nav-item {{ request()->routeIs('salaries.*') ? 'active' : '' }}"><i class="bi bi-cash-stack"></i><span>{{ __('هياكل الرواتب') }}</span></a>@endif

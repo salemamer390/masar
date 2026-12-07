@@ -1,5 +1,6 @@
 /* Recruitment module (jobs, candidates board, interviews). Scoped under .rc- so nothing else changes. */
 .rc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.rc-head>div:first-child{flex:1 1 420px;min-width:0}
 .rc-head h1{font-size:27px;font-weight:800;margin:0 0 4px}
 .rc-head p{margin:0;font-size:13px;color:#64748b}
 .rc-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -74,11 +75,14 @@ body.preview-dark .rc-table td{border-color:#223152;color:#cbd5e1}
 body.preview-dark .rc-hire{background:#12203d}
 body.preview-dark .rc-actions .btn-light,body.preview-dark .rc-icon-btn{background:#16213a;border-color:#2a3a5e;color:#cbd5e1}
 /* Collapsible sidebar group */
-.side-group-toggle{width:calc(100% - 20px);display:flex;align-items:center;justify-content:space-between;background:transparent;border:0;margin:22px 10px 7px;padding:0;font-size:12px;cursor:pointer;color:#8491a6;font-family:inherit}
-.side-group-toggle i{font-size:11px;transition:transform .2s}
-.side-group.is-open .side-group-toggle i{transform:rotate(180deg)}
-.side-group-items{display:none}
-.side-group.is-open .side-group-items{display:block}
-.app-shell.sidebar-collapsed .side-group-toggle{font-size:0;height:1px;margin:14px 10px;background:rgba(255,255,255,.09)}
-.app-shell.sidebar-collapsed .side-group-toggle i{display:none}
-.app-shell.sidebar-collapsed .side-group-items{display:block}
+/* One «التوظيف» page: the three existing pages as tabs. */
+.rc-tabs{display:flex;gap:6px;flex-wrap:wrap;background:#fff;border:1px solid #e6ecf4;border-radius:14px;padding:6px;margin-bottom:18px}
+.rc-tab{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:700;color:#475569;text-decoration:none;border:1px solid transparent;transition:background .15s,color .15s}
+.rc-tab i{font-size:15px}
+.rc-tab:hover{background:#f2f6fd;color:#1769e0}
+.rc-tab.active{background:#1769e0;color:#fff;box-shadow:0 4px 12px rgba(23,105,224,.22)}
+body.preview-dark .rc-tabs{background:#16213a;border-color:#2a3a5e}
+body.preview-dark .rc-tab{color:#cbd5e1}
+body.preview-dark .rc-tab:hover{background:#12203d;color:#8ab4ff}
+body.preview-dark .rc-tab.active{background:#1769e0;color:#fff}
+@media (max-width:640px){.rc-tabs{flex-wrap:nowrap;overflow-x:auto}.rc-tab{flex:0 0 auto;padding:9px 14px;font-size:13px}}

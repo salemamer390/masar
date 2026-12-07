@@ -74,7 +74,8 @@ class RecruitmentController extends Controller
             'hired_month' => RecruitmentCandidate::where('stage', 'hired')->where('hired_at', '>=', now()->startOfMonth())->count(),
         ];
 
-        return view('recruitment.board', [
+        return view('recruitment.index', [
+            'tab' => 'board',
             'byStage' => $byStage,
             'stats' => $stats,
             'jobs' => RecruitmentJob::orderBy('title')->get(),
@@ -331,7 +332,8 @@ class RecruitmentController extends Controller
             'candidates' => RecruitmentCandidate::count(),
             'closed' => RecruitmentJob::where('status', 'closed')->count(),
         ];
-        return view('recruitment.jobs', [
+        return view('recruitment.index', [
+            'tab' => 'jobs',
             'jobs' => $jobs,
             'stats' => $stats,
             'departments' => Department::where('is_active', 1)->orderBy('name')->get(),
@@ -395,7 +397,8 @@ class RecruitmentController extends Controller
             'awaiting' => RecruitmentInterview::where('status', 'scheduled')->where('scheduled_at', '<', now())->count(),
             'avg' => RecruitmentInterview::whereNotNull('rating')->avg('rating'),
         ];
-        return view('recruitment.interviews', [
+        return view('recruitment.index', [
+            'tab' => 'interviews',
             'rows' => $rows,
             'stats' => $stats,
             'jobs' => RecruitmentJob::orderBy('title')->get(),

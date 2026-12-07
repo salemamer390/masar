@@ -1,5 +1,3 @@
-@extends('layouts.app')
-@section('title', __('لوحة المرشحين'))
 @php
   $canEdit = auth()->user()?->hasPermission('employees.edit');
   $canHire = auth()->user()?->hasPermission('employees.create');
@@ -8,10 +6,8 @@
   foreach ($stages as $stageKey => [$stageLabel]) { $stageLabels[$stageKey] = __($stageLabel); }
   $cardData = [];
 @endphp
-@push('styles')@endpush
-@section('content')
 <div class="rc-head">
-  <div><h1>{{ __('لوحة المرشحين') }}</h1><p>{{ __('اسحب المرشح من عمود لعمود بين المراحل، وزر «اتعين» يحوّله موظفًا جديدًا بنفس بياناته.') }}</p></div>
+  <div><p>{{ __('اسحب المرشح من عمود لعمود بين المراحل، وزر «اتعين» يحوّله موظفًا جديدًا بنفس بياناته.') }}</p></div>
   <div class="rc-actions">
     @if($canEdit)<button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#candidateModal" data-rc-new><i class="bi bi-plus-lg"></i> {{ __('إضافة مرشح') }}</button>
     <button class="btn btn-light" type="button" data-bs-toggle="modal" data-bs-target="#importModal"><i class="bi bi-file-earmark-excel"></i> {{ __('استيراد من Excel') }}</button>
@@ -174,7 +170,6 @@
   @if($sheet)<form id="sheetRemove" method="POST" action="{{ route('recruitment.sheet.destroy') }}">@csrf @method('DELETE')</form>@endif
 </div></div></div>
 @endif
-@endsection
 
 @push('scripts')
 <script>
