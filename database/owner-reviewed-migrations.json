@@ -15,6 +15,7 @@
     "2026_12_05_000001_create_recruitment_tables": "ba0dbd24f795c00a227fb69157bd1891aa6ba4f175178df9090f55d8b24ab518",
     "2026_12_05_000002_add_position_title_to_recruitment_candidates": "ea836bb955381ed644473d7633822b8cf368393771332b1b628f0195e689d520",
     "2026_12_06_000001_add_employee_portal_columns": "4b53120b2ea5b7fe5ce51eb13a5040f813476bc18dd57296de9554c2d13ec0fb",
-    "2026_12_06_000002_strip_employee_role_permissions": "a1cf683ec15b67606fd467f314fb28cb4a0325b7772ac666674f64a2295f3fbb"
+    "2026_12_06_000002_strip_employee_role_permissions": "a1cf683ec15b67606fd467f314fb28cb4a0325b7772ac666674f64a2295f3fbb",
+    "2026_12_07_000001_add_request_details_to_invites": "9b9a0ff7c3ef9a67a716a5ae2d9505ebf93d6abda2d754e588491ded71570d4f"
   }
 }

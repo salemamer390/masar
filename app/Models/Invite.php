@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -21,13 +22,15 @@ class Invite extends Model
 
     protected $fillable = [
         'code', 'company_id', 'created_by_user_id',
-        'note', 'email', 'max_uses', 'uses', 'expires_at', 'revoked_at', 'last_used_at',
+        'note', 'email', 'phone', 'requested_at',
+        'max_uses', 'uses', 'expires_at', 'revoked_at', 'last_used_at',
     ];
 
     protected $casts = [
         'expires_at' => 'datetime',
         'revoked_at' => 'datetime',
         'last_used_at' => 'datetime',
+        'requested_at' => 'datetime',
         'max_uses' => 'integer',
         'uses' => 'integer',
     ];
@@ -47,6 +50,30 @@ class Invite extends Model
     public function inviteRequest(): HasOne
     {
         return $this->hasOne(InviteRequest::class);
+    }
+
+    /**
+     * The requester's phone: copied onto the invite when the code was created
+     * for a signup-page request, or read from that request while it exists.
+     */
+    public function requesterPhone(): ?string
+    {
+        $own = trim((string) $this->phone);
+
+        if ($own !== '') {
+            return $own;
+        }
+
+        // Only the loaded relation: the owner panel loads it when the requests
+        // table exists, so this never queries per row or hits a missing table.
+        return $this->relationLoaded('inviteRequest') ? ($this->inviteRequest?->phone ?: null) : null;
+    }
+
+    /** When the signup-page request came in, kept after the request is deleted. */
+    public function requestedAt(): ?Carbon
+    {
+        return $this->requested_at
+            ?? ($this->relationLoaded('inviteRequest') ? $this->inviteRequest?->created_at : null);
     }
 
     public function creator(): BelongsTo
