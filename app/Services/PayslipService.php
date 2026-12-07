@@ -211,7 +211,7 @@ class PayslipService
     }
 
     /** The two lines shown on the draft drawer and the payslip; a line appears only when it has an amount. */
-    private function timeDeductionLines(mixed $snapshot, float $combined): array
+    public function timeDeductionLines(mixed $snapshot, float $combined): array
     {
         $labels = ['late' => __('خصم وقت التأخير'), 'early' => __('خصم وقت الانصراف المبكر')];
 
