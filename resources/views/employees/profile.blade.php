@@ -96,22 +96,27 @@ button.emp-badge{cursor:pointer}
 @media(max-width:991px){.emp-stats{grid-template-columns:repeat(2,1fr)}.emp-stat:nth-child(3){border-inline-start:0}.emp-stat:nth-child(n+3){border-top:1px solid var(--line)}}
 @media(max-width:640px){.emp-main{flex-direction:column;align-items:center;text-align:center}.emp-name,.emp-role{justify-content:center}.emp-name{margin-top:8px}.emp-actions{width:100%}.emp-actions .emp-btn{flex:1;justify-content:center}.emp-stats{grid-template-columns:1fr}.emp-stat{border-inline-start:0!important}.emp-stat+.emp-stat{border-top:1px solid var(--line)}}
 @media print{.emp-actions{display:none}}
+.emp-login-panel{padding-bottom:0}
 .emp-login-panel .panel-head{align-items:flex-start}
-.emp-login-state{font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px;background:#fdecec;color:#e5484d}
+.emp-login-body{padding:16px 20px 18px}
+.emp-login-state{font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px;background:#fdecec;color:#e5484d;white-space:nowrap}
 .emp-login-state.on{background:#e3f7ee;color:#12a36b}
-.emp-login-form{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:14px;align-items:end;margin-top:6px}
-.emp-login-field label{display:block;font-size:12.5px;font-weight:700;color:#7a88a3;margin-bottom:6px}
-.emp-login-field input{width:100%;padding:10px 12px;border:1px solid #e6ecf5;border-radius:12px;font-family:inherit;font-size:14px;color:#0f1f3d;background:#fff}
-.emp-login-submit{padding:11px 22px;border-radius:12px;border:1px solid #1a73ff;background:#1a73ff;color:#fff;font-weight:800;font-family:inherit;cursor:pointer}
-.emp-login-hint{margin:12px 0 0;color:#7a88a3;font-size:12.5px}
+.emp-login-form{display:grid;grid-template-columns:1fr 1fr auto;gap:14px 16px;align-items:end;margin-top:14px}
+.emp-login-field{min-width:0}
+.emp-login-field label{display:block;font-size:12.5px;font-weight:700;color:#7a88a3;margin-bottom:6px;line-height:1.4}
+.emp-login-field input{display:block;width:100%;height:48px;padding:0 12px;border:1px solid #d9e2ef;border-radius:12px;font-family:inherit;font-size:14px;color:#0f1f3d;background:#fff;box-shadow:none}
+.emp-login-field input:focus{outline:none;border-color:#1a73ff;box-shadow:0 0 0 3px rgba(26,115,255,.12)}
+.emp-login-submit{justify-self:start;height:48px;padding:0 26px;border-radius:12px;border:1px solid #1a73ff;background:#1a73ff;color:#fff;font-weight:800;font-family:inherit;font-size:14px;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:none}
+.emp-login-submit:hover{background:#0f63e6;border-color:#0f63e6}
+.emp-login-hint{margin:14px 0 0;color:#7a88a3;font-size:12.5px;line-height:1.7}
 .emp-login-hint-warn{color:#b54708;font-weight:700}
-.emp-login-emailbox{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid #e6ecf5;border-radius:14px;background:#f7faff;margin-top:6px}
+.emp-login-emailbox{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid #e6ecf5;border-radius:14px;background:#f7faff;margin-top:0}
 .emp-login-emaillabel{font-size:12.5px;font-weight:700;color:#7a88a3}
-.emp-login-email{font-size:17px;color:#0f1f3d;font-weight:800;letter-spacing:.2px}
-.emp-login-note{font-size:12px;color:#7a88a3}
+.emp-login-email{font-size:17px;color:#0f1f3d;font-weight:800;letter-spacing:.2px;overflow-wrap:anywhere}
+.emp-login-note{font-size:12px;color:#7a88a3;line-height:1.7}
 .emp-login-error{display:block;color:#e5484d;font-size:12px;margin-top:6px}
 @media(max-width:991px){.emp-login-form{grid-template-columns:1fr 1fr}}
-@media(max-width:640px){.emp-login-form{grid-template-columns:1fr}}
+@media(max-width:640px){.emp-login-form{grid-template-columns:1fr}.emp-login-submit{justify-self:stretch;width:100%}}
 </style>
 @endpush
 
@@ -178,7 +183,7 @@ button.emp-badge{cursor:pointer}
     <section class="panel profile-panel mt-3 emp-login-panel" id="employee-portal-login">
         <div class="panel-head">
             <div>
-                <h3>{{ __('حساب بوابة الموظف') }}</h3>
+                <h3>{{ __('حساب الموظف') }}</h3>
                 <span>{{ __('الموظف بيدخل بصفحته ببريده الإلكتروني وكلمة مرور انت اللي بتعيّنها') }}</span>
             </div>
             @if($loginUser)
@@ -188,6 +193,7 @@ button.emp-badge{cursor:pointer}
             @endif
         </div>
 
+        <div class="emp-login-body">
         @if($loginEmail === null)
             <p class="emp-login-hint emp-login-hint-warn">{{ __('مفيش بريد إلكتروني على ملف الموظف، والموظف بيدخل ببريده. أضف البريد من بيانات الموظف الأول وبعدها اعمل الحساب.') }}</p>
             <button type="button" class="emp-login-submit" data-bs-toggle="modal" data-bs-target="#employeeMasterModal">{{ __('إضافة البريد من بيانات الموظف') }}</button>
@@ -233,6 +239,7 @@ button.emp-badge{cursor:pointer}
                 <p class="emp-login-hint">{{ __('سلّم الموظف بريده وكلمة المرور بنفسك. مفيش إيميل ولا كود تفعيل.') }}</p>
             @endif
         @endif
+        </div>
     </section>
     @endif
 
