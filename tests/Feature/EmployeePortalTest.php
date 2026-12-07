@@ -134,4 +134,44 @@ class EmployeePortalTest extends TestCase
         $this->actingAs($this->employeeUser)->get('/me')->assertRedirect('/login');
         $this->assertGuest();
     }
+
+    /**
+     * A company created before the «employee» role existed has no such row. Creating
+     * the portal login must still work: the role is made on first use.
+     */
+    public function test_creating_a_portal_login_works_when_the_company_has_no_employee_role(): void
+    {
+        $this->employeeUser->delete();
+        Role::withoutGlobalScopes()->where('company_id', $this->company->id)->where('name', 'employee')->delete();
+
+        $employee = Employee::create([
+            'employee_code' => 'E-'.uniqid(), 'first_name' => 'NoRole', 'full_name' => 'No Role Employee',
+            'company_id' => $this->company->id, 'status_id' => $this->employee->status_id, 'hire_date' => '2025-01-01',
+        ]);
+
+        $response = $this->post(route('employees.login.store', $employee), [
+            'username' => 'norole-'.uniqid(),
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('roles', ['company_id' => $this->company->id, 'name' => 'employee']);
+        $this->assertDatabaseHas('users', ['employee_id' => $employee->id, 'company_id' => $this->company->id]);
+    }
+
+    /** A second create for the same employee answers with a message, not a 422 page. */
+    public function test_creating_a_portal_login_twice_shows_a_message_instead_of_an_error_page(): void
+    {
+        $response = $this->post(route('employees.login.store', $this->employee), [
+            'username' => 'again-'.uniqid(),
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertSame(1, User::where('employee_id', $this->employee->id)->count());
+    }
 }
