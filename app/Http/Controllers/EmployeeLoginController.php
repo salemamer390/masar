@@ -65,7 +65,7 @@ class EmployeeLoginController extends Controller
             'is_active' => true,
         ]);
 
-        ActivityLog::record('employee_login_create', "تم إنشاء حساب بوابة الموظف: {$employee->full_name}.", $user);
+        ActivityLog::record('employee_login_create', "تم إنشاء حساب الموظف: {$employee->full_name}.", $user);
 
         return back()->with('toast', __('تم إنشاء حساب الموظف. الموظف يدخل ببريده الإلكتروني (:email) وكلمة المرور اللي عيّنتها.', ['email' => $email]));
     }
@@ -91,7 +91,7 @@ class EmployeeLoginController extends Controller
         // both run off the new hash, so the employee's open sessions end.
         $user->sendPasswordChangedNotification();
 
-        ActivityLog::record('employee_login_update', "تم تعيين كلمة مرور جديدة لحساب بوابة الموظف: {$employee->full_name}.", $user);
+        ActivityLog::record('employee_login_update', "تم تعيين كلمة مرور جديدة لحساب الموظف: {$employee->full_name}.", $user);
 
         return back()->with('toast', __('تم تعيين كلمة مرور جديدة. سلّمها للموظف.'));
     }
