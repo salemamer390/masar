@@ -22,6 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', \App\Http\Middleware\SecurityHeaders::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\SetLocale::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\RunOvertimeGapReminders::class);
+        // The employee self-service account is confined to /me on every request.
+        $middleware->appendToGroup('web', \App\Http\Middleware\EmployeePortalOnly::class);
         $middleware->alias([
             'permission' => \App\Http\Middleware\CheckPermission::class,
             'superadmin' => \App\Http\Middleware\SuperAdminOnly::class,

@@ -6,3 +6,12 @@
 .company-data-field .form-control{height:42px;font-size:13px}
 .company-data-hint{margin:10px 0 0;font-size:11px;color:var(--color-text-secondary)}
 @media(max-width:640px){.company-data-form .btn{width:100%}}
+
+
+/* Employee portal switch */
+.company-portal-card{display:flex;flex-direction:column;gap:14px}
+.company-portal-state{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.company-portal-state p{margin:0;color:#7a88a3;font-size:13.5px}
+.company-portal-pill{font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px;background:#fdecec;color:#e5484d}
+.company-portal-pill.on{background:#e3f7ee;color:#12a36b}
+body.preview-dark .company-portal-state p{color:#93a3bd}

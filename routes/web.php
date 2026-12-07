@@ -175,6 +175,14 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
     // Renaming the company itself. Only the display name changes; the slug stays
     // frozen so logins and URLs never break. Guarded to company_manager inside
     // the controller (the owner of the company account).
+    // Company-level switch for the employee self-service page.
+    Route::put('/company/employee-portal', [CompanyAccountController::class, 'updateEmployeePortal'])
+        ->middleware('permission:users.view')
+        ->name('company.employee-portal.update');
+    // Company-level switch for the employee self-service page.
+    Route::put('/company/employee-portal', [CompanyAccountController::class, 'updateEmployeePortal'])
+        ->middleware('permission:users.view')
+        ->name('company.employee-portal.update');
     Route::put('/company/name', [CompanyAccountController::class, 'updateName'])
         ->middleware('permission:users.view')
         ->name('company.name.update');
@@ -262,6 +270,16 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
         Route::post('/{employee}/documents', [DocumentController::class, 'store'])
             ->middleware('permission:documents.upload')
             ->name('documents.store');
+        // The employee's portal login: HR creates it and can set a new password.
+        Route::post('/{employee}/login', [\App\Http\Controllers\EmployeeLoginController::class, 'store'])
+            ->middleware('permission:employees.edit')->name('login.store');
+        Route::put('/{employee}/login', [\App\Http\Controllers\EmployeeLoginController::class, 'update'])
+            ->middleware('permission:employees.edit')->name('login.update');
+        // The employee's portal login: HR creates it and can set a new password.
+        Route::post('/{employee}/login', [\App\Http\Controllers\EmployeeLoginController::class, 'store'])
+            ->middleware('permission:employees.edit')->name('login.store');
+        Route::put('/{employee}/login', [\App\Http\Controllers\EmployeeLoginController::class, 'update'])
+            ->middleware('permission:employees.edit')->name('login.update');
         Route::post('/{employee}/emergency-contacts', [EmployeeContactController::class, 'storeEmergencyContact'])
             ->middleware('permission:employees.edit')
             ->name('emergency-contacts.store');
@@ -786,6 +804,28 @@ Route::middleware(['no_auth_cache', 'owner'])->prefix('owner')->name('owner.')->
     Route::post('/tour/steps/{tourStep}/move', [\App\Http\Controllers\OwnerTourController::class, 'moveStep'])->name('tour.steps.move');
     Route::post('/tour/steps/{tourStep}/toggle', [\App\Http\Controllers\OwnerTourController::class, 'toggleStep'])->name('tour.steps.toggle');
     Route::delete('/tour/steps/{tourStep}', [\App\Http\Controllers\OwnerTourController::class, 'destroyStep'])->name('tour.steps.destroy');
+});
+
+// Employee self-service portal: one page, reached with a username and password
+// HR creates on the employee profile. See App\Http\Middleware\EmployeePortalOnly
+// for the rule that keeps this account out of every other screen.
+Route::middleware(['auth', 'no_auth_cache', 'subscription'])->prefix('me')->name('me.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\EmployeePortalController::class, 'show'])->name('index');
+    Route::put('/password', [\App\Http\Controllers\EmployeePortalController::class, 'updatePassword'])
+        ->middleware('throttle:6,1')->name('password');
+    Route::get('/payslips/{payrollRecord}/pdf', [\App\Http\Controllers\EmployeePortalController::class, 'payslip'])
+        ->name('payslip');
+});
+
+// Employee self-service portal: one page, reached with a username and password
+// HR creates on the employee profile. See App\Http\Middleware\EmployeePortalOnly
+// for the rule that keeps this account out of every other screen.
+Route::middleware(['auth', 'no_auth_cache', 'subscription'])->prefix('me')->name('me.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\EmployeePortalController::class, 'show'])->name('index');
+    Route::put('/password', [\App\Http\Controllers\EmployeePortalController::class, 'updatePassword'])
+        ->middleware('throttle:6,1')->name('password');
+    Route::get('/payslips/{payrollRecord}/pdf', [\App\Http\Controllers\EmployeePortalController::class, 'payslip'])
+        ->name('payslip');
 });
 
 // Mobile JSON adapter, sharing the existing web session and business rules.

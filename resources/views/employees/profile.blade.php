@@ -96,6 +96,17 @@ button.emp-badge{cursor:pointer}
 @media(max-width:991px){.emp-stats{grid-template-columns:repeat(2,1fr)}.emp-stat:nth-child(3){border-inline-start:0}.emp-stat:nth-child(n+3){border-top:1px solid var(--line)}}
 @media(max-width:640px){.emp-main{flex-direction:column;align-items:center;text-align:center}.emp-name,.emp-role{justify-content:center}.emp-name{margin-top:8px}.emp-actions{width:100%}.emp-actions .emp-btn{flex:1;justify-content:center}.emp-stats{grid-template-columns:1fr}.emp-stat{border-inline-start:0!important}.emp-stat+.emp-stat{border-top:1px solid var(--line)}}
 @media print{.emp-actions{display:none}}
+.emp-login-panel .panel-head{align-items:flex-start}
+.emp-login-state{font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px;background:#fdecec;color:#e5484d}
+.emp-login-state.on{background:#e3f7ee;color:#12a36b}
+.emp-login-form{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:14px;align-items:end;margin-top:6px}
+.emp-login-field label{display:block;font-size:12.5px;font-weight:700;color:#7a88a3;margin-bottom:6px}
+.emp-login-field input{width:100%;padding:10px 12px;border:1px solid #e6ecf5;border-radius:12px;font-family:inherit;font-size:14px;color:#0f1f3d;background:#fff}
+.emp-login-submit{padding:11px 22px;border-radius:12px;border:1px solid #1a73ff;background:#1a73ff;color:#fff;font-weight:800;font-family:inherit;cursor:pointer}
+.emp-login-hint{margin:12px 0 0;color:#7a88a3;font-size:12.5px}
+.emp-login-error{display:block;color:#e5484d;font-size:12px;margin-top:6px}
+@media(max-width:991px){.emp-login-form{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.emp-login-form{grid-template-columns:1fr}}
 </style>
 @endpush
 
@@ -155,6 +166,69 @@ button.emp-badge{cursor:pointer}
             </div>
         </div>
     </div>
+
+    @if(auth()->user()?->hasPermission('employees.edit'))
+    <section class="panel profile-panel mt-3 emp-login-panel" id="employee-portal-login">
+        <div class="panel-head">
+            <div>
+                <h3>{{ __('حساب بوابة الموظف') }}</h3>
+                <span>{{ __('اسم المستخدم وكلمة المرور اللي بيدخل بيهم الموظف على صفحته') }}</span>
+            </div>
+            @if($loginUser)
+                <span class="emp-login-state on">{{ __('الحساب موجود') }}</span>
+            @else
+                <span class="emp-login-state">{{ __('لا يوجد حساب') }}</span>
+            @endif
+        </div>
+
+        @if(!($employee->company?->employee_portal_enabled))
+            <p class="emp-login-hint">{{ __('بوابة الموظف متوقفة للشركة. الحساب بيتعمل عادي، لكن الدخول مش هيشتغل قبل ما مدير الشركة يشغّلها من حساب الشركة.') }}</p>
+        @endif
+
+        @if($loginUser)
+            <form method="POST" action="{{ route('employees.login.update', $employee) }}" class="emp-login-form" autocomplete="off">
+                @csrf
+                @method('PUT')
+                <div class="emp-login-field">
+                    <label for="portalUsername">{{ __('اسم المستخدم') }}</label>
+                    <input id="portalUsername" name="username" value="{{ old('username', $loginUser->username) }}" maxlength="60" required>
+                    @error('username')<span class="emp-login-error">{{ $message }}</span>@enderror
+                </div>
+                <div class="emp-login-field">
+                    <label for="portalPassword">{{ __('كلمة مرور جديدة') }}</label>
+                    <input id="portalPassword" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="{{ __('اتركها فاضية لو مش عايز تغيّرها') }}">
+                    @error('password')<span class="emp-login-error">{{ $message }}</span>@enderror
+                </div>
+                <div class="emp-login-field">
+                    <label for="portalPasswordConfirm">{{ __('تأكيد كلمة المرور') }}</label>
+                    <input id="portalPasswordConfirm" name="password_confirmation" type="password" minlength="8" autocomplete="new-password">
+                </div>
+                <button type="submit" class="emp-login-submit">{{ __('حفظ') }}</button>
+            </form>
+            <p class="emp-login-hint">{{ __('آخر دخول') }}: {{ $loginUser->last_login_at?->format('d/m/Y H:i') ?? __('لم يدخل بعد') }}</p>
+        @else
+            <form method="POST" action="{{ route('employees.login.store', $employee) }}" class="emp-login-form" autocomplete="off">
+                @csrf
+                <div class="emp-login-field">
+                    <label for="portalUsername">{{ __('اسم المستخدم') }}</label>
+                    <input id="portalUsername" name="username" value="{{ old('username') }}" maxlength="60" required placeholder="amersalem">
+                    @error('username')<span class="emp-login-error">{{ $message }}</span>@enderror
+                </div>
+                <div class="emp-login-field">
+                    <label for="portalPassword">{{ __('كلمة المرور') }}</label>
+                    <input id="portalPassword" name="password" type="password" minlength="8" required autocomplete="new-password">
+                    @error('password')<span class="emp-login-error">{{ $message }}</span>@enderror
+                </div>
+                <div class="emp-login-field">
+                    <label for="portalPasswordConfirm">{{ __('تأكيد كلمة المرور') }}</label>
+                    <input id="portalPasswordConfirm" name="password_confirmation" type="password" minlength="8" required autocomplete="new-password">
+                </div>
+                <button type="submit" class="emp-login-submit">{{ __('إنشاء الحساب') }}</button>
+            </form>
+            <p class="emp-login-hint">{{ __('سلّم اسم المستخدم وكلمة المرور للموظف بنفسك. مفيش إيميل ولا كود تفعيل.') }}</p>
+        @endif
+    </section>
+    @endif
 
     <?php
         $pcMissingFields = $profileCompletion['missing_fields'];
