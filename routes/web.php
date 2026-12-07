@@ -201,6 +201,10 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
         Route::post('/import/rejected', [EmployeeImportController::class, 'rejected'])
             ->middleware('permission:employees.import')
             ->name('import.rejected');
+        // «موافق» on the "set working hours first" notice (partials/setup-gate).
+        Route::post('/import/setup-ack', [EmployeeImportController::class, 'acknowledgeSetup'])
+            ->middleware('permission:employees.import')
+            ->name('import.setup-ack');
         Route::post('/import', [EmployeeImportController::class, 'store'])
             ->middleware('permission:employees.import')
             ->name('import.store');
@@ -578,6 +582,9 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
         Route::get('/{insuranceRecord}/form', [InsuranceController::class, 'form'])
             ->middleware('permission:insurance.view')
             ->name('form');
+        Route::post('/{insuranceRecord}/deregister', [InsuranceController::class, 'deregister'])
+            ->middleware('permission:insurance.edit')
+            ->name('deregister');
         Route::put('/organization/settings', [InsuranceController::class, 'updateOrganization'])
             ->middleware('permission:insurance.edit')
             ->name('organization.update');
