@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16.png') }}?v=3"><link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32.png') }}?v=3"><link rel="icon" type="image/png" sizes="48x48" href="{{ asset('images/favicon-48.png') }}?v=3"><link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192.png') }}?v=3"><link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v=3"><link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/apple-touch-180.png') }}?v=3"><title>{{ $page['title'] }}</title>
-@include('marketing.seo', ['title' => $page['title'], 'description' => $page['description']])
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16.png') }}?v=3"><link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32.png') }}?v=3"><link rel="icon" type="image/png" sizes="48x48" href="{{ asset('images/favicon-48.png') }}?v=3"><link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192.png') }}?v=3"><link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v=3"><link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/apple-touch-180.png') }}?v=3"><title>{{ $page['title'] }} — ODIR HR</title>
+@include('marketing.seo', ['title' => $page['title'].' — ODIR HR', 'description' => $page['description'], 'breadcrumbs' => [['name' => 'المقالات', 'url' => route('site.articles')], ['name' => $page['title'], 'url' => route('site.article', $slug)]]])
 <script type="application/ld+json">{!! json_encode([
     '@context' => 'https://schema.org',
     '@type' => 'Article',
@@ -43,6 +43,6 @@
 <div class="ar-src"><h2>المصادر</h2>@foreach (\App\Support\ArticlePages::SOURCES as $s)<a href="{{ $s[1] }}" target="_blank" rel="noopener nofollow">{{ $s[0] }}</a>@endforeach</div></section>
 <section class="sp-sec alt"><div class="wrap"><div class="sp-head"><h2>اقرأ أيضًا</h2></div><div class="sp-rel">@foreach ($page['related'] as $r)<a href="{{ route('site.article', $r) }}"><span class="sp-ico">▤</span>{{ $all[$r]['nav'] }}</a>@endforeach @foreach ($page['related_solutions'] as $r)<a href="{{ route('site.solution', $r) }}"><span class="sp-ico">{{ \App\Support\SolutionPages::all()[$r]['icon'] }}</span>{{ \App\Support\SolutionPages::all()[$r]['nav'] }}</a>@endforeach</div></div></section>
 <section class="wrap bottom-cta"><div class="cta-box"><div><h2>ابدأ تنظيم الموارد البشرية اليوم</h2><p>أنشئ حساب شركتك، وأضف فريقك، وابدأ إدارة عملياتك من لوحة واحدة.</p></div><a class="btn" href="{{ route('site.signup') }}">إنشاء حساب جديد　←</a></div></section></main>
-<footer class="footer"><div class="wrap footer-inner"><span>© 2026 اودير HR — جميع الحقوق محفوظة</span><span><a href="{{ route('site.articles') }}">المقالات</a>　·　<a href="{{ route('site.privacy') }}">سياسة الخصوصية</a>　·　<a href="{{ route('site.terms') }}">شروط الاستخدام</a></span></div></footer>
+<footer class="footer"><div class="wrap footer-inner"><span>© 2026 اودير HR — جميع الحقوق محفوظة</span><span><a href="{{ route('site.articles') }}">المقالات</a>　·　<a href="{{ route('site.privacy') }}">سياسة الخصوصية</a>　·　<a href="{{ route('site.terms') }}">شروط الاستخدام</a></span></div>@include('marketing.footer-brand')</footer>
 </body></html>
 

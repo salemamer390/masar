@@ -1,0 +1,1 @@
+<span class="footer-brand"><a href="{{ route('site.home') }}">ODIR HR (اودير اتش ار)</a>　·　<a href="{{ route('site.about') }}">عن ODIR HR</a></span>
