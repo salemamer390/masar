@@ -15,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'iclock/*',
             'api/fingerprint-bridge/*',
         ]);
+        // One public URL per page (www, /index.php, trailing slash) and noindex on the test host.
+        $middleware->prepend(\App\Http\Middleware\CanonicalUrl::class);
         // A password change (including an Owner reset) ends that user's other open sessions on any session driver.
         $middleware->appendToGroup('web', \App\Http\Middleware\EndSessionsAfterPasswordChange::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\SecurityHeaders::class);
