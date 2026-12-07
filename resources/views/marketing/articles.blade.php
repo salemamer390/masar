@@ -32,6 +32,6 @@
 <section class="sp-hero"><div class="wrap"><span class="sp-eyebrow">▤ المقالات</span><h1>مقالات الموارد البشرية وقانون العمل</h1><p>شروحات عملية لأصحاب الأعمال ومديري الموارد البشرية في مصر، مبنية على نص قانون العمل رقم 14 لسنة 2025.</p></div></section>
 <section class="sp-sec"><div class="wrap"><div class="ar-list">@foreach ($all as $slug => $a)<a href="{{ route('site.article', $slug) }}"><h3>{{ $a['h1'] }}</h3><p>{{ $a['lead'] }}</p></a>@endforeach</div></div></section>
 <section class="wrap bottom-cta"><div class="cta-box"><div><h2>ابدأ تنظيم الموارد البشرية اليوم</h2><p>أنشئ حساب شركتك، وأضف فريقك، وابدأ إدارة عملياتك من لوحة واحدة.</p></div><a class="btn" href="{{ route('site.signup') }}">إنشاء حساب جديد　←</a></div></section></main>
-<footer class="footer"><div class="wrap footer-inner"><span>© 2026 اودير HR — جميع الحقوق محفوظة</span><span><a href="{{ route('site.articles') }}">المقالات</a>　·　<a href="{{ route('site.privacy') }}">سياسة الخصوصية</a>　·　<a href="{{ route('site.terms') }}">شروط الاستخدام</a></span></div>@include('marketing.footer-brand')</footer>
+<footer class="footer"><div class="wrap footer-inner"><span>© 2026 اودير HR — جميع الحقوق محفوظة</span><span><a href="{{ route('site.articles') }}">المقالات</a>　·　<a href="{{ route('site.privacy') }}">سياسة الخصوصية</a>　·　<a href="{{ route('site.terms') }}">شروط الاستخدام</a></span>@include('marketing.footer-brand')</div></footer>
 </body></html>
 
