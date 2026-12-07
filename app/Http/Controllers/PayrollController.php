@@ -281,7 +281,7 @@ class PayrollController extends Controller
                 ...($statOn('martyrs', $record->salary?->no_martyrs_fund) ? [[__('صندوق الشهداء'), (float) $record->martyrs_fund]] : []),
                 [__('خصم الغياب'), (float) $record->absence_deduction],
                 ...$penaltyLines,
-                ...$this->timeDeductionLines($snapshot, (float) ($record->attendance_time_deduction ?? 0)),
+                ...app(\App\Services\PayslipService::class)->timeDeductionLines($snapshot, (float) ($record->attendance_time_deduction ?? 0)),
                 [__('قسط السلفة'), $advanceInstallment],
                 [__('خصومات أخرى'), (float) $record->other_deductions],
             ];
