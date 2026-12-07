@@ -152,6 +152,11 @@ class EmployeeController extends Controller
         $documentTypes = DocumentType::where('is_active', true)->orderBy('name')->get();
         $requiredDocumentTypes = $this->profileCompletion->applicableRequiredDocumentTypes($employee);
         $profileCompletion = $this->profileCompletion->evaluate($employee, $requiredDocumentTypes);
+        // The employee's portal login, if HR created one.
+        $loginUser = \App\Models\User::where('company_id', $employee->company_id)
+            ->where('employee_id', $employee->id)
+            ->whereHas('role', fn ($query) => $query->where('name', 'employee'))
+            ->first();
 
         return view('employees.profile', compact(
             'employee',
@@ -165,7 +170,7 @@ class EmployeeController extends Controller
             'penaltyClosed',
             'penaltyOpen',
             'lastPenalty'
-            , 'banks', 'paymentMethods', 'departments', 'jobs', 'branches', 'employmentTypes', 'statuses', 'managers', 'payrollRates', 'documentTypes', 'requiredDocumentTypes', 'profileCompletion'
+            , 'banks', 'paymentMethods', 'departments', 'jobs', 'branches', 'employmentTypes', 'statuses', 'managers', 'payrollRates', 'documentTypes', 'requiredDocumentTypes', 'profileCompletion', 'loginUser'
         ));
     }
 

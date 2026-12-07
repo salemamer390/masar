@@ -88,14 +88,14 @@ class MarketingSiteController extends Controller
 
     public function login()
     {
-        if (Auth::check()) return redirect()->route('dashboard');
+        if (Auth::check()) return redirect()->route(Auth::user()->role?->name === 'employee' ? 'me.index' : 'dashboard');
 
         return $this->page('login');
     }
 
     public function forgotPassword()
     {
-        if (Auth::check()) return redirect()->route('dashboard');
+        if (Auth::check()) return redirect()->route(Auth::user()->role?->name === 'employee' ? 'me.index' : 'dashboard');
 
         return $this->page('forgot');
     }

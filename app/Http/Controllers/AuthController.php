@@ -33,18 +33,30 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
+        // One field accepts either an email (HR accounts) or a username (employee
+        // accounts, created by HR). The value is resolved to one account first so
+        // Auth::attempt always runs against a single identity.
+        $data = $request->validate([
+            'email' => ['required', 'string', 'max:190'],
             'password' => ['required'],
         ], [
-            'email.required' => __('البريد الإلكتروني مطلوب.'),
-            'email.email' => __('يرجى إدخال بريد إلكتروني صحيح.'),
+            'email.required' => __('أدخل اسم المستخدم أو البريد الإلكتروني.'),
             'password.required' => __('كلمة المرور مطلوبة.'),
         ]);
 
+        $identifier = trim($data['email']);
+        $account = str_contains($identifier, '@')
+            ? User::where('email', $identifier)->first()
+            : User::where('username', $identifier)->first();
+
+        $credentials = ['email' => $account?->email ?? $identifier, 'password' => $data['password']];
+        if ($account && !$account->email) {
+            $credentials = ['username' => $identifier, 'password' => $data['password']];
+        }
+
         $remember = $request->boolean('remember');
 
-        if (Auth::attempt($credentials, $remember)) {
+        if ($account && Auth::attempt($credentials, $remember)) {
             $user = Auth::user();
 
             if (!$user->is_active) {
@@ -69,6 +81,23 @@ class AuthController extends Controller
             ActivityLog::record('login', 'تم تسجيل الدخول بنجاح للنظام.');
 
             $request->session()->regenerate();
+
+            // The employee account has one page and no dashboard. It also only
+            // works while the company keeps the employee portal switched on.
+            if ($user->role?->name === 'employee') {
+                if (!$user->company?->employee_portal_enabled) {
+                    Auth::logout();
+                    $request->session()->invalidate();
+                    $request->session()->regenerateToken();
+
+                    return back()->withErrors([
+                        'email' => __('صفحة الموظف متوقفة حاليًا في شركتك. كلم الـ HR.'),
+                    ])->onlyInput('email');
+                }
+
+                return redirect()->intended(route('me.index'));
+            }
+
             return redirect()->intended(route('dashboard'));
         }
 
@@ -202,16 +231,26 @@ class AuthController extends Controller
 
     public function sendResetLink(Request $request)
     {
-        $data = $request->validate(['email' => ['required', 'email']]);
+        // One field takes an email or an employee username. The answer is the
+        // same either way, so the page never reveals whether an account exists
+        // or whether it has an email on file.
+        $data = $request->validate(['email' => ['required', 'string', 'max:190']]);
 
-        // Always use the same response so the page does not reveal whether an
-        // account exists. Laravel stores a hashed, time-limited token and
-        // dispatches the standard password-reset notification.
-        Password::sendResetLink(['email' => $data['email']]);
+        $identifier = trim($data['email']);
+        $account = str_contains($identifier, '@')
+            ? User::where('email', $identifier)->first()
+            : User::where('username', strtolower($identifier))->first();
+
+        // An employee account without an email on file has nowhere to receive a
+        // link; HR sets a new password for him instead. Nothing is sent, and the
+        // page still says the same thing.
+        if ($account?->email) {
+            Password::sendResetLink(['email' => $account->email]);
+        }
 
         return redirect()->route('password.request')->with(
             'site_success',
-            __('إذا كان البريد الإلكتروني مسجلاً، سيتم إرسال رابط آمن لإعادة تعيين كلمة المرور.')
+            __('لو الحساب عنده إيميل مسجل هيوصله لينك لإعادة تعيين كلمة المرور.')
         );
     }
 

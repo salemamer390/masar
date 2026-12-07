@@ -69,6 +69,38 @@ class CompanyAccountController extends Controller
      * slug, subscription and every other field stay as they are. The payslip and
      * every report read companies.name, so the new name shows there immediately.
      */
+    /**
+     * The company-level switch for the employee self-service page. Turning it off
+     * stops employee logins and ends the open employee sessions of this company.
+     */
+    public function updateEmployeePortal(Request $request)
+    {
+        $user = auth()->user();
+        abort_unless($user?->company_id, 403, __('الحساب غير مرتبط بشركة.'));
+        abort_unless($user->role?->name === 'company_manager', 403, __('تشغيل أو إيقاف بوابة الموظف متاح لمدير الشركة فقط.'));
+
+        $data = $request->validate([
+            'employee_portal_enabled' => ['required', 'boolean'],
+        ]);
+
+        $company = Company::findOrFail($user->company_id);
+        $enabled = (bool) $data['employee_portal_enabled'];
+        if ((bool) $company->employee_portal_enabled === $enabled) {
+            return back()->with('toast', __('لم يتغير شيء.'));
+        }
+
+        $company->update(['employee_portal_enabled' => $enabled]);
+        ActivityLog::record(
+            'employee_portal_toggle',
+            $enabled ? 'تم تشغيل بوابة الموظف.' : 'تم إيقاف بوابة الموظف.',
+            $company
+        );
+
+        return back()->with('toast', $enabled
+            ? __('تم تشغيل بوابة الموظف. الموظفون يقدروا يدخلوا بصفحتهم دلوقتي.')
+            : __('تم إيقاف بوابة الموظف. الدخول لصفحة الموظف متوقف حاليًا.'));
+    }
+
     public function updateName(Request $request)
     {
         $user = auth()->user();
