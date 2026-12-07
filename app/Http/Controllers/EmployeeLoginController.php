@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Employee;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\DefaultCompanyRoles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -20,7 +22,11 @@ class EmployeeLoginController extends Controller
     public function store(Request $request, Employee $employee)
     {
         $this->assertSameCompany($employee);
-        abort_if($this->existingUser($employee), 422, __('حساب الموظف ده موجود بالفعل.'));
+        // A second create for the same employee is a normal thing to click, not a
+        // server error: say it and let the manager change the password instead.
+        if ($this->existingUser($employee)) {
+            return back()->with('error', __('حساب الموظف ده موجود بالفعل. غيّر كلمة المرور من نفس الكارت.'));
+        }
 
         $data = $request->validate([
             'username' => ['required', 'string', 'min:3', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('users', 'username')],
@@ -31,8 +37,10 @@ class EmployeeLoginController extends Controller
             'password.min' => __('كلمة المرور يجب ألا تقل عن 8 أحرف.'),
         ]);
 
-        $role = Role::where('company_id', $employee->company_id)->where('name', 'employee')->first();
-        abort_if(!$role, 422, __('دور الموظف غير موجود لهذه الشركة.'));
+        $role = $this->employeeRoleFor($employee);
+        if (!$role) {
+            return back()->withInput()->with('error', __('تعذر تجهيز دور الموظف لهذه الشركة. حاول مرة أخرى.'));
+        }
 
         $user = User::create([
             'name' => $employee->full_name,
@@ -84,6 +92,31 @@ class EmployeeLoginController extends Controller
         return back()->with('toast', empty($data['password'])
             ? __('تم تحديث بيانات الحساب.')
             : __('تم تعيين كلمة مرور جديدة. سلّمها للموظف.'));
+    }
+
+    /**
+     * The company's «employee» role. Companies created before this role was part of
+     * the default catalogue have no such row, so it is created here on first use
+     * instead of failing the request the manager just made.
+     */
+    private function employeeRoleFor(Employee $employee): ?Role
+    {
+        $companyId = (int) $employee->company_id;
+        $role = Role::withoutGlobalScopes()->where('company_id', $companyId)->where('name', 'employee')->first();
+        if ($role) {
+            return $role;
+        }
+
+        [$displayName, $description, $permissions] = DefaultCompanyRoles::definitions()['employee'];
+        $role = Role::withoutGlobalScopes()->create([
+            'company_id' => $companyId,
+            'name' => 'employee',
+            'display_name' => $displayName,
+            'description' => $description,
+        ]);
+        $role->permissions()->sync(Permission::query()->whereIn('name', $permissions)->pluck('id')->all());
+
+        return $role;
     }
 
     private function existingUser(Employee $employee): ?User
