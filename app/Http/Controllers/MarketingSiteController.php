@@ -22,6 +22,13 @@ class MarketingSiteController extends Controller
         return $this->page('features');
     }
 
+    public function about()
+    {
+        if (Auth::check()) return redirect()->route('dashboard');
+
+        return $this->page('about');
+    }
+
     public function solution(string $slug)
     {
         $page = \App\Support\SolutionPages::find($slug);

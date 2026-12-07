@@ -62,6 +62,7 @@ Route::get('/privacy', [MarketingSiteController::class, 'privacy'])->name('site.
 Route::get('/terms', [MarketingSiteController::class, 'terms'])->name('site.terms');
 Route::get('/signup', [MarketingSiteController::class, 'signup'])->name('site.signup');
 Route::get('/contact', [MarketingSiteController::class, 'contact'])->name('site.contact');
+Route::get('/about', [MarketingSiteController::class, 'about'])->name('site.about');
 Route::get('/solutions/{slug}', [MarketingSiteController::class, 'solution'])->name('site.solution');
 Route::get('/articles', [MarketingSiteController::class, 'articles'])->name('site.articles');
 Route::get('/articles/{slug}', [MarketingSiteController::class, 'article'])->name('site.article');
@@ -84,7 +85,7 @@ Route::get('/robots.txt', fn () => response(
     ['Content-Type' => 'text/plain; charset=UTF-8']
 ));
 Route::get('/sitemap.xml', function () {
-    $urls = collect(['site.home', 'site.features', 'site.contact', 'site.signup', 'site.articles'])
+    $urls = collect(['site.home', 'site.features', 'site.about', 'site.contact', 'site.signup', 'site.articles'])
         ->filter(fn ($name) => Route::has($name))
         ->map(fn ($name) => route($name));
     if (Route::has('site.solution') && class_exists(\App\Support\SolutionPages::class)) {
