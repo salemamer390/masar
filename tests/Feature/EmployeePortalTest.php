@@ -36,7 +36,6 @@ class EmployeePortalTest extends TestCase
         $plan = SubscriptionPlan::firstOrCreate(['slug' => 'portal-test'], ['name' => 'T', 'employee_limit' => 1000, 'features' => []]);
         $this->company = Company::create([
             'name' => 'Portal Co', 'slug' => 'portal-co-'.uniqid(), 'status' => 'active',
-            'employee_portal_enabled' => true,
         ]);
         CompanySubscription::create([
             'company_id' => $this->company->id, 'subscription_plan_id' => $plan->id,
@@ -123,16 +122,68 @@ class EmployeePortalTest extends TestCase
         $this->get(route('me.payslip', $locked))->assertOk()->assertHeader('Content-Type', 'application/pdf');
     }
 
-    public function test_portal_switch_off_refuses_the_login_and_ends_an_open_session(): void
+    public function test_employee_signs_in_with_the_email_on_his_record(): void
     {
-        $this->company->update(['employee_portal_enabled' => false]);
-        $this->app['auth']->logout();
+        $this->employee->update(['email' => 'portal.employee@example.test']);
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
 
-        $this->post('/login', ['email' => $this->employeeUser->username, 'password' => 'secret123']);
+        $this->post('/login', ['email' => 'portal.employee@example.test', 'password' => 'secret123'])
+            ->assertRedirect('/me');
+    }
+
+    public function test_changing_the_employee_email_moves_the_login_email_with_it(): void
+    {
+        $this->employee->update(['email' => 'first.address@example.test']);
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+
+        $this->post('/login', ['email' => 'first.address@example.test', 'password' => 'secret123'])
+            ->assertRedirect('/me');
+
+        $this->employee->update(['email' => 'second.address@example.test']);
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+
+        $this->post('/login', ['email' => 'first.address@example.test', 'password' => 'secret123']);
         $this->assertGuest();
 
-        $this->actingAs($this->employeeUser)->get('/me')->assertRedirect('/login');
-        $this->assertGuest();
+        $this->post('/login', ['email' => 'second.address@example.test', 'password' => 'secret123'])
+            ->assertRedirect('/me');
+    }
+
+    public function test_creating_a_login_without_an_employee_email_asks_for_the_email_first(): void
+    {
+        $employee = Employee::create([
+            'employee_code' => 'E-'.uniqid(), 'first_name' => 'NoMail', 'full_name' => 'No Mail Employee',
+            'company_id' => $this->company->id, 'status_id' => $this->employee->status_id, 'hire_date' => '2025-01-01',
+        ]);
+
+        $response = $this->post(route('employees.login.store', $employee), [
+            'password' => 'secret123', 'password_confirmation' => 'secret123',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertSame(0, User::where('employee_id', $employee->id)->count());
+    }
+
+    public function test_creating_a_login_with_an_email_used_by_another_account_is_refused(): void
+    {
+        $this->employee->update(['email' => 'shared.address@example.test']);
+        $other = Employee::create([
+            'employee_code' => 'E-'.uniqid(), 'first_name' => 'Other', 'full_name' => 'Other Mail Employee',
+            'company_id' => $this->company->id, 'status_id' => $this->employee->status_id, 'hire_date' => '2025-01-01',
+            'email' => 'shared.address@example.test',
+        ]);
+
+        $response = $this->post(route('employees.login.store', $other), [
+            'password' => 'secret123', 'password_confirmation' => 'secret123',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertSame(0, User::where('employee_id', $other->id)->count());
     }
 
     /**
@@ -147,6 +198,7 @@ class EmployeePortalTest extends TestCase
         $employee = Employee::create([
             'employee_code' => 'E-'.uniqid(), 'first_name' => 'NoRole', 'full_name' => 'No Role Employee',
             'company_id' => $this->company->id, 'status_id' => $this->employee->status_id, 'hire_date' => '2025-01-01',
+            'email' => 'norole.'.uniqid().'@example.test',
         ]);
 
         $response = $this->post(route('employees.login.store', $employee), [

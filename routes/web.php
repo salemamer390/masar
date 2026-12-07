@@ -175,14 +175,6 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
     // Renaming the company itself. Only the display name changes; the slug stays
     // frozen so logins and URLs never break. Guarded to company_manager inside
     // the controller (the owner of the company account).
-    // Company-level switch for the employee self-service page.
-    Route::put('/company/employee-portal', [CompanyAccountController::class, 'updateEmployeePortal'])
-        ->middleware('permission:users.view')
-        ->name('company.employee-portal.update');
-    // Company-level switch for the employee self-service page.
-    Route::put('/company/employee-portal', [CompanyAccountController::class, 'updateEmployeePortal'])
-        ->middleware('permission:users.view')
-        ->name('company.employee-portal.update');
     Route::put('/company/name', [CompanyAccountController::class, 'updateName'])
         ->middleware('permission:users.view')
         ->name('company.name.update');

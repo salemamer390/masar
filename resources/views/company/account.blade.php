@@ -27,23 +27,6 @@
         <p class="company-data-hint">{{ __('تغيير الاسم لا يغيّر رابط الدخول ولا معرف الشركة، ويظهر فورًا في قسيمة الراتب.') }}</p>
     </section>
     @endif
-    @if(auth()->user()?->role?->name === 'company_manager')
-    <section class="company-account-card company-portal-card">
-        <div class="company-account-card__heading"><i class="bi bi-person-badge"></i><div><h2>{{ __('بوابة الموظف') }}</h2><small>{{ __('صفحة واحدة لكل موظف: حضوره ومرتبه وقسايمه') }}</small></div></div>
-        <div class="company-portal-state">
-            <span class="company-portal-pill {{ $company?->employee_portal_enabled ? 'on' : 'off' }}">{{ $company?->employee_portal_enabled ? __('مفعّلة') : __('متوقفة') }}</span>
-            <p>{{ $company?->employee_portal_enabled ? __('الموظفون يقدروا يدخلوا بصفحتهم باسم المستخدم وكلمة المرور اللي الـ HR عملها.') : __('الدخول لصفحة الموظف متوقف. الحسابات الموجودة بتفضل زي ما هي.') }}</p>
-        </div>
-        <form method="POST" action="{{ route('company.employee-portal.update') }}">
-            @csrf
-            @method('PUT')
-            <input type="hidden" name="employee_portal_enabled" value="{{ $company?->employee_portal_enabled ? 0 : 1 }}">
-            <button class="btn {{ $company?->employee_portal_enabled ? 'btn-outline-danger' : 'btn-primary' }}">
-                {{ $company?->employee_portal_enabled ? __('إيقاف البوابة') : __('تشغيل البوابة') }}
-            </button>
-        </form>
-    </section>
-    @endif
     <div class="company-account-hero page-head"><a class="btn btn-primary" href="{{ route('users.index') }}"><i class="bi bi-people ms-1"></i> {{ __('إدارة حسابات HR') }}</a></div>
     @if($subscription?->plan)
     <div class="company-account-grid">

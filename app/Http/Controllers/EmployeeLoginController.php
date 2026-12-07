@@ -10,12 +10,15 @@ use App\Models\User;
 use App\Services\DefaultCompanyRoles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 
 /**
  * HR owns the employee's login. HR creates it with a username and a password,
  * and can set a new password at any time. Nobody can read a password back: only
  * the hash is stored. The employee changes his own password from his page.
+ *
+ * The login name is the email on the employee's own record, read at sign-in time:
+ * nothing is copied onto the user row, so editing the employee's email changes
+ * the login email immediately and no stale address can sign in.
  */
 class EmployeeLoginController extends Controller
 {
@@ -28,13 +31,19 @@ class EmployeeLoginController extends Controller
             return back()->with('error', __('حساب الموظف ده موجود بالفعل. غيّر كلمة المرور من نفس الكارت.'));
         }
 
+        $email = self::loginEmailFor($employee);
+        if ($email === null) {
+            return back()->with('error', __('أضف بريد الموظف الإلكتروني أولًا، وبعدها اعمل حساب الدخول.'));
+        }
+        if (self::emailTakenByAnother($email, $employee)) {
+            return back()->with('error', __('البريد :email مستخدم لحساب دخول آخر. غيّر بريد الموظف الأول.', ['email' => $email]));
+        }
+
         $data = $request->validate([
-            'username' => ['required', 'string', 'min:3', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('users', 'username')],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ], [
-            'username.unique' => __('اسم المستخدم مستخدم بالفعل، اختر اسمًا آخر.'),
-            'username.regex' => __('اسم المستخدم يقبل الحروف الإنجليزية والأرقام والنقطة والشرطة فقط.'),
             'password.min' => __('كلمة المرور يجب ألا تقل عن 8 أحرف.'),
+            'password.confirmed' => __('تأكيد كلمة المرور مش مطابق.'),
         ]);
 
         $role = $this->employeeRoleFor($employee);
@@ -44,8 +53,11 @@ class EmployeeLoginController extends Controller
 
         $user = User::create([
             'name' => $employee->full_name,
-            'username' => strtolower($data['username']),
-            'email' => $employee->email ?: null,
+            // Internal, stable handle: the employee never types it, and it cannot go
+            // stale when his email changes. Sign-in resolves the account from the
+            // employee's email and then authenticates against this handle.
+            'username' => self::handleFor($employee),
+            'email' => null,
             'password' => Hash::make($data['password']),
             'role_id' => $role->id,
             'company_id' => $employee->company_id,
@@ -55,7 +67,7 @@ class EmployeeLoginController extends Controller
 
         ActivityLog::record('employee_login_create', "تم إنشاء حساب بوابة الموظف: {$employee->full_name}.", $user);
 
-        return back()->with('toast', __('تم إنشاء حساب الموظف. سلّم اسم المستخدم وكلمة المرور للموظف.'));
+        return back()->with('toast', __('تم إنشاء حساب الموظف. الموظف يدخل ببريده الإلكتروني (:email) وكلمة المرور اللي عيّنتها.', ['email' => $email]));
     }
 
     public function update(Request $request, Employee $employee)
@@ -65,33 +77,59 @@ class EmployeeLoginController extends Controller
         abort_if(!$user, 404, __('لا يوجد حساب لهذا الموظف.'));
 
         $data = $request->validate([
-            'username' => ['required', 'string', 'min:3', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('users', 'username')->ignore($user->id)],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
         ], [
-            'username.unique' => __('اسم المستخدم مستخدم بالفعل، اختر اسمًا آخر.'),
-            'username.regex' => __('اسم المستخدم يقبل الحروف الإنجليزية والأرقام والنقطة والشرطة فقط.'),
             'password.min' => __('كلمة المرور يجب ألا تقل عن 8 أحرف.'),
+            'password.confirmed' => __('تأكيد كلمة المرور مش مطابق.'),
         ]);
 
         $user->name = $employee->full_name;
-        $user->username = strtolower($data['username']);
-        $user->email = $employee->email ?: null;
-        if (!empty($data['password'])) {
-            $user->password = Hash::make($data['password']);
-        }
+        $user->password = Hash::make($data['password']);
         $user->save();
 
-        if (!empty($data['password'])) {
-            // The password-changed notification and the session fingerprint check
-            // both run off the new hash, so the employee's open sessions end.
-            $user->sendPasswordChangedNotification();
+        // The password-changed notification and the session fingerprint check
+        // both run off the new hash, so the employee's open sessions end.
+        $user->sendPasswordChangedNotification();
+
+        ActivityLog::record('employee_login_update', "تم تعيين كلمة مرور جديدة لحساب بوابة الموظف: {$employee->full_name}.", $user);
+
+        return back()->with('toast', __('تم تعيين كلمة مرور جديدة. سلّمها للموظف.'));
+    }
+
+    /** The employee's login email, or null when the record has no usable email. */
+    public static function loginEmailFor(Employee $employee): ?string
+    {
+        $email = trim((string) $employee->email);
+
+        return $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null;
+    }
+
+    /** True when another account already signs in with this email, in this company or any other. */
+    public static function emailTakenByAnother(string $email, Employee $employee): bool
+    {
+        $lower = mb_strtolower($email);
+
+        if (User::whereRaw('LOWER(email) = ?', [$lower])->exists()) {
+            return true;
         }
 
-        ActivityLog::record('employee_login_update', "تم تحديث حساب بوابة الموظف: {$employee->full_name}.", $user);
+        return User::whereNotNull('employee_id')
+            ->where('employee_id', '!=', $employee->id)
+            ->whereHas('employee', fn ($query) => $query->whereRaw('LOWER(email) = ?', [$lower]))
+            ->exists();
+    }
 
-        return back()->with('toast', empty($data['password'])
-            ? __('تم تحديث بيانات الحساب.')
-            : __('تم تعيين كلمة مرور جديدة. سلّمها للموظف.'));
+    /** A unique, stable internal handle for a portal account; never shown or typed. */
+    private static function handleFor(Employee $employee): string
+    {
+        $base = 'emp-'.$employee->id;
+        $handle = $base;
+        $suffix = 1;
+        while (User::where('username', $handle)->exists()) {
+            $handle = $base.'-'.(++$suffix);
+        }
+
+        return $handle;
     }
 
     /**
