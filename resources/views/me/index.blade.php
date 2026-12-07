@@ -107,7 +107,8 @@
                     @if((float) $current->overtime_amount > 0)
                         <div class="me-line"><span>{{ __('الإضافي') }}</span><b>{{ $money($current->overtime_amount) }}</b></div>
                     @endif
-                    <div class="me-line total"><span>{{ __('الإجمالي') }}</span><b>{{ $money($current->gross_salary) }}</b></div>
+                    @php($meEarned = (float) $current->basic_salary + (float) $current->allowances + ((float) $current->overtime_amount > 0 ? (float) $current->overtime_amount : 0.0))
+                    <div class="me-line total"><span>{{ __('الإجمالي') }}</span><b>{{ $money($meEarned) }}</b></div>
                 </div>
                 <div class="me-lines">
                     <div class="me-lines-title">{{ __('الاستقطاعات') }}</div>
