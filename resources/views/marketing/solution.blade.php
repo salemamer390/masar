@@ -4,7 +4,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16.png') }}?v=3"><link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32.png') }}?v=3"><link rel="icon" type="image/png" sizes="48x48" href="{{ asset('images/favicon-48.png') }}?v=3"><link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192.png') }}?v=3"><link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v=3"><link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/apple-touch-180.png') }}?v=3"><title>{{ $page['title'] }} — ODIR HR</title>
 @include('marketing.seo', ['title' => $page['title'].' — ODIR HR', 'description' => $page['description'], 'breadcrumbs' => [['name' => $page['nav'], 'url' => route('site.solution', $slug)]]])
 <script type="application/ld+json">{!! json_encode([
-    '@context' => 'https://schema.org',
+    '@'.'context' => 'https://schema.org',
     '@type' => 'FAQPage',
     'mainEntity' => collect($page['faq'])->map(fn ($f) => ['@type' => 'Question', 'name' => $f[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]]])->values(),
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
