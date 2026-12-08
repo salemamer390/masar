@@ -9,9 +9,6 @@
   @if(auth()->user()?->hasPermission('leaves.view'))<a href="{{ route('leaves.index') }}" class="nav-item {{ request()->routeIs('leaves.*') ? 'active' : '' }}"><i class="bi bi-calendar2-check-fill"></i><span>{{ __('الإجازات') }}</span></a>@endif
   @if(auth()->user()?->hasPermission('penalties.view'))<a href="{{ route('discipline.index') }}" class="nav-item {{ request()->routeIs('discipline.*') ? 'active' : '' }}"><i class="bi bi-exclamation-octagon-fill"></i><span>{{ __('الجزاءات والمخالفات') }}</span></a>@endif
   @if(auth()->user()?->hasPermission('requests.view'))<a href="{{ route('requests.index') }}" class="nav-item {{ request()->routeIs('requests.*') ? 'active' : '' }}"><i class="bi bi-file-earmark-text-fill"></i><span>{{ __('الطلبات') }}</span></a>@endif
-  @if(auth()->user()?->hasPermission('employees.view') && auth()->user()?->company_id)
-  <a href="{{ route('recruitment.board') }}" class="nav-item {{ request()->routeIs('recruitment.*') ? 'active' : '' }}"><i class="bi bi-person-workspace"></i><span>{{ __('التوظيف') }}</span></a>
-  @endif
   <div class="side-section">{{ __('الرواتب والتأمينات') }}</div>
   @if(auth()->user()?->hasPermission('salary.view'))<a href="{{ route('salaries.index') }}" class="nav-item {{ request()->routeIs('salaries.*') ? 'active' : '' }}"><i class="bi bi-cash-stack"></i><span>{{ __('هياكل الرواتب') }}</span></a>@endif
   @if(auth()->user()?->hasPermission('payroll.view'))<a href="{{ route('payroll.employee-salaries') }}" class="nav-item {{ request()->routeIs('payroll.employee-salaries') ? 'active' : '' }}"><i class="bi bi-person-vcard"></i><span>{{ __('رواتب الموظفين') }}</span></a>@endif
