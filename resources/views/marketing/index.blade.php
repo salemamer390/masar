@@ -12,7 +12,7 @@
 <body>
 <header class="wrap nav">
   <a class="logo odir-brand" href="{{ route('site.home') }}" aria-label="Odir HR"><img src="{{ asset('images/odir-hr-wordmark.png') }}" alt="Odir HR" width="132" height="54"></a>
-  <nav class="navlinks"><a href="{{ route('site.features') }}">{{ \App\Http\Middleware\SetLocale::isRtl() ? 'المميزات' : __('المميزات') }}</a>@foreach (\App\Support\SolutionPages::all() as $__s => $__p)<a href="{{ route('site.solution', $__s) }}">{{ $__p['nav'] }}</a>@endforeach<a href="{{ route('site.contact') }}">{{ \App\Http\Middleware\SetLocale::isRtl() ? 'تواصل معنا' : __('تواصل معنا') }}</a></nav>
+  <nav class="navlinks"><a href="{{ route('site.features') }}">{{ \App\Http\Middleware\SetLocale::isRtl() ? 'المميزات' : __('المميزات') }}</a>@foreach (\App\Support\SolutionPages::all() as $__s => $__p)<a href="{{ route('site.solution', $__s) }}">{{ $__p['nav'] }}</a>@endforeach<a href="{{ route('site.articles') }}">{{ \App\Http\Middleware\SetLocale::isRtl() ? 'المقالات' : __('المقالات') }}</a><a href="{{ route('site.contact') }}">{{ \App\Http\Middleware\SetLocale::isRtl() ? 'تواصل معنا' : __('تواصل معنا') }}</a></nav>
   <div class="nav-actions"><a class="btn hide-mobile" href="{{ route('login') }}">{{ \App\Http\Middleware\SetLocale::isRtl() ? 'تسجيل الدخول' : __('تسجيل الدخول') }}</a><a class="btn primary" href="{{ route('site.signup') }}">{{ \App\Http\Middleware\SetLocale::isRtl() ? 'ابدأ الآن مجانًا　←' : __('ابدأ الآن مجانًا　←') }}</a></div>
 </header>
 <main id="home">
