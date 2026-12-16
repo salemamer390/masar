@@ -26,7 +26,7 @@
 <body>
 <header class="wrap nav">
   <a class="logo odir-brand" href="{{ route('site.home') }}" aria-label="Odir HR"><img src="{{ asset('images/odir-hr-wordmark.png') }}" alt="Odir HR" width="132" height="54"></a>
-  <nav class="navlinks"><a href="{{ route('site.features') }}">المميزات</a>@foreach ($all as $s => $p)<a href="{{ route('site.solution', $s) }}" @class(['on' => $s === $slug])>{{ $p['nav'] }}</a>@endforeach<a href="{{ route('site.contact') }}">تواصل معنا</a></nav>
+  <nav class="navlinks"><a href="{{ route('site.features') }}">المميزات</a>@foreach ($all as $s => $p)<a href="{{ route('site.solution', $s) }}" @class(['on' => $s === $slug])>{{ $p['nav'] }}</a>@endforeach<a href="{{ route('site.articles') }}">المقالات</a><a href="{{ route('site.contact') }}">تواصل معنا</a></nav>
   <div class="nav-actions"><a class="btn hide-mobile" href="{{ route('login') }}">تسجيل الدخول</a><a class="btn primary" href="{{ route('site.signup') }}">ابدأ الآن مجانًا　←</a></div>
 </header>
 <main>
