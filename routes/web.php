@@ -85,6 +85,9 @@ Route::get('/robots.txt', fn () => response(
     ['Content-Type' => 'text/plain; charset=UTF-8']
 ));
 Route::get('/sitemap.xml', function () {
+    // Bump this whenever the public marketing copy changes. Google reads <lastmod>
+    // as a signal of which URLs are worth re-crawling, so it must stay honest.
+    $lastmod = '2026-12-16';
     $urls = collect(['site.home', 'site.features', 'site.about', 'site.contact', 'site.signup', 'site.articles'])
         ->filter(fn ($name) => Route::has($name))
         ->map(fn ($name) => route($name));
@@ -98,7 +101,7 @@ Route::get('/sitemap.xml', function () {
             $urls->push(route('site.article', $slug));
         }
     }
-    $items = $urls->map(fn ($loc) => '  <url><loc>'.e($loc).'</loc></url>')->implode("\n");
+    $items = $urls->map(fn ($loc) => '  <url><loc>'.e($loc).'</loc><lastmod>'.$lastmod.'</lastmod></url>')->implode("\n");
     return response(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{$items}\n</urlset>\n",
         200,
