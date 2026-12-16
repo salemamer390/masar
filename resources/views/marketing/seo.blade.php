@@ -14,6 +14,7 @@
 @php
     $brandHome = 'https://odirhr.com';
     $brandAltNames = ['اودير اتش ار', 'اودير', 'ODIR', 'Odir HR'];
+    $brandAltNames[] = 'ODIRHR';
     $brandGraph = [
         [
             '@type' => 'Organization',
