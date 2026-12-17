@@ -24,10 +24,57 @@
         $diff = $employee->contract_start_date->diff(today());
         $servicePeriod = ['years' => $diff->y, 'months' => $diff->m];
     }
-    $todayLabel = $today?->check_in ? __('حاضر') : ($today && in_array($today->status, ['Absent', 'غائب', 'غياب'], true) ? __('غائب') : __('لم يسجل بعد'));
-    $todayTone = $today?->check_in ? 'ok' : (in_array($today?->status, ['Absent', 'غائب', 'غياب'], true) ? 'bad' : 'muted');
+    $isAbsent = in_array($today?->status, ['Absent', 'غائب', 'غياب'], true);
+    $todayLabel = match (true) {
+        (bool) $today?->check_in && (bool) $today?->check_out => __('تم الانصراف'),
+        (bool) $today?->check_in => __('حاضر'),
+        $isAbsent => __('غائب'),
+        default => __('لم يسجل بعد'),
+    };
+    $todayTone = $today?->check_in ? 'ok' : ($isAbsent ? 'bad' : 'muted');
+    // in = punch حضور, out = punch انصراف, done = both recorded today (no button left).
+    $punchState = !$today?->check_in ? 'in' : ($today?->check_out ? 'done' : 'out');
+    $refusal = session('punch_error') ?: __('أنت خارج نطاق موقع العمل، مينفعش تسجل الحضور.');
     $money = fn ($value) => number_format((float) $value, 0);
 @endphp
+
+<section class="me-card">
+    <header class="me-card-head">
+        <div>
+            <h2>{{ __('حضور اليوم') }}</h2>
+            <span>{{ today()->translatedFormat('l j F Y') }}</span>
+        </div>
+        <span class="me-pill {{ $todayTone }}">{{ $todayLabel }}</span>
+    </header>
+    <div class="me-times">
+        <div class="me-time">
+            <small>{{ __('الحضور') }}</small>
+            <strong>{{ $today?->check_in ? \Illuminate\Support\Carbon::parse($today->check_in)->format('H:i') : '—' }}</strong>
+        </div>
+        <div class="me-time">
+            <small>{{ __('الانصراف') }}</small>
+            <strong>{{ $today?->check_out ? \Illuminate\Support\Carbon::parse($today->check_out)->format('H:i') : '—' }}</strong>
+        </div>
+    </div>
+    @if($punchState !== 'done')
+        <p class="me-refuse" id="meRefuse" @if(!session('punch_error') && $workSite['configured']) hidden @endif>{{ $refusal }}</p>
+        <form method="POST" action="{{ route('me.punch') }}" class="me-punch" id="mePunchForm"
+              data-lat="{{ $workSite['lat'] }}" data-lng="{{ $workSite['lng'] }}" data-radius="{{ $workSite['radius'] }}">
+            @csrf
+            <input type="hidden" name="latitude" id="mePunchLat">
+            <input type="hidden" name="longitude" id="mePunchLng">
+            <button type="submit" class="me-btn primary me-punch-btn" id="mePunchBtn" disabled>
+                <i class="bi {{ $punchState === 'in' ? 'bi-fingerprint' : 'bi-box-arrow-right' }}"></i>
+                {{ $punchState === 'in' ? __('حضور') : __('انصراف') }}
+            </button>
+        </form>
+    @endif
+    <div class="me-counters">
+        <div><strong>{{ $counters['present'] }}</strong><small>{{ __('أيام حضور') }}</small></div>
+        <div><strong>{{ $counters['late'] }}</strong><small>{{ __('تأخير') }}</small></div>
+        <div><strong>{{ $counters['absent'] }}</strong><small>{{ __('غياب') }}</small></div>
+    </div>
+</section>
 
 <section class="emp-header">
     <div class="emp-cover"></div>
@@ -60,81 +107,53 @@
     </div>
 </section>
 
-<div class="me-grid">
-    <section class="me-card">
-        <header class="me-card-head">
-            <div>
-                <h2>{{ __('حضور اليوم') }}</h2>
-                <span>{{ today()->translatedFormat('l j F Y') }}</span>
-            </div>
-            <span class="me-pill {{ $todayTone }}">{{ $todayLabel }}</span>
-        </header>
-        <div class="me-times">
-            <div class="me-time">
-                <small>{{ __('الحضور') }}</small>
-                <strong>{{ $today?->check_in ? \Illuminate\Support\Carbon::parse($today->check_in)->format('H:i') : '—' }}</strong>
-            </div>
-            <div class="me-time">
-                <small>{{ __('الانصراف') }}</small>
-                <strong>{{ $today?->check_out ? \Illuminate\Support\Carbon::parse($today->check_out)->format('H:i') : '—' }}</strong>
-            </div>
+<section class="me-card">
+    <header class="me-card-head">
+        <div>
+            <h2>{{ __('مرتب :month', ['month' => $current?->payroll_month?->translatedFormat('F Y') ?? now()->translatedFormat('F Y')]) }}</h2>
+            <span>{{ __('من :from إلى :to', ['from' => $period['start']->format('d/m'), 'to' => $period['end']->format('d/m')]) }}</span>
         </div>
-        <div class="me-counters">
-            <div><strong>{{ $counters['present'] }}</strong><small>{{ __('أيام حضور') }}</small></div>
-            <div><strong>{{ $counters['late'] }}</strong><small>{{ __('تأخير') }}</small></div>
-            <div><strong>{{ $counters['absent'] }}</strong><small>{{ __('غياب') }}</small></div>
-        </div>
-        <p class="me-note"><i class="bi bi-info-circle"></i> {{ __('الأرقام للعرض فقط، بتتسجل من جهاز البصمة ومن HR.') }}</p>
-    </section>
-
-    <section class="me-card">
-        <header class="me-card-head">
-            <div>
-                <h2>{{ __('مرتب :month', ['month' => $current?->payroll_month?->translatedFormat('F Y') ?? now()->translatedFormat('F Y')]) }}</h2>
-                <span>{{ __('من :from إلى :to', ['from' => $period['start']->format('d/m'), 'to' => $period['end']->format('d/m')]) }}</span>
-            </div>
-            @if($current)
-                <span class="me-pill {{ $currentPeriodOpen ? 'open' : 'ok' }}">{{ $currentPeriodOpen ? __('المسير مفتوح') : __('المسير مقفول') }}</span>
-            @endif
-        </header>
-
         @if($current)
-            <div class="me-salary">
-                <div class="me-lines">
-                    <div class="me-lines-title">{{ __('الاستحقاقات') }}</div>
-                    <div class="me-line"><span>{{ __('الأساسي') }}</span><b>{{ $money($current->basic_salary) }}</b></div>
-                    <div class="me-line"><span>{{ __('البدلات') }}</span><b>{{ $money($current->allowances) }}</b></div>
-                    @if((float) $current->overtime_amount > 0)
-                        <div class="me-line"><span>{{ __('الإضافي') }}</span><b>{{ $money($current->overtime_amount) }}</b></div>
-                    @endif
-                    @php($meEarned = (float) $current->basic_salary + (float) $current->allowances + ((float) $current->overtime_amount > 0 ? (float) $current->overtime_amount : 0.0))
-                    <div class="me-line total"><span>{{ __('الإجمالي') }}</span><b>{{ $money($meEarned) }}</b></div>
-                </div>
-                <div class="me-lines">
-                    <div class="me-lines-title">{{ __('الاستقطاعات') }}</div>
-                    <div class="me-line"><span>{{ __('التأمين') }}</span><b>{{ $money($current->employee_insurance) }}</b></div>
-                    <div class="me-line"><span>{{ __('الضريبة') }}</span><b>{{ $money($current->income_tax) }}</b></div>
-                    <div class="me-line"><span>{{ __('صندوق الشهداء') }}</span><b>{{ $money($current->martyrs_fund) }}</b></div>
-                    <div class="me-line"><span>{{ __('خصومات أخرى') }}</span><b>{{ $money((float) $current->absence_deduction + (float) $current->penalty_deduction + (float) $current->loans + (float) $current->other_deductions) }}</b></div>
-                </div>
-            </div>
-            <div class="me-net">
-                <span>{{ __('صافي الراتب') }}</span>
-                <strong>{{ $money($current->net_salary) }} <small>{{ __('ج.م') }}</small></strong>
-            </div>
-            <div class="me-pdf-row">
-                @if(!$currentPeriodOpen)
-                    <a class="me-btn" href="{{ route('me.payslip', $current) }}"><i class="bi bi-download"></i> {{ __('تحميل قسيمة PDF') }}</a>
-                @else
-                    <button type="button" class="me-btn" disabled><i class="bi bi-download"></i> {{ __('تحميل قسيمة PDF') }}</button>
-                    <small>{{ __('بتتاح بعد ما الشهر يتقفل.') }}</small>
-                @endif
-            </div>
-        @else
-            <p class="me-empty">{{ __('لسه مفيش مرتب محسوب للشهر ده.') }}</p>
+            <span class="me-pill {{ $currentPeriodOpen ? 'open' : 'ok' }}">{{ $currentPeriodOpen ? __('المسير مفتوح') : __('المسير مقفول') }}</span>
         @endif
-    </section>
-</div>
+    </header>
+
+    @if($current)
+        <div class="me-salary">
+            <div class="me-lines">
+                <div class="me-lines-title">{{ __('الاستحقاقات') }}</div>
+                <div class="me-line"><span>{{ __('الأساسي') }}</span><b>{{ $money($current->basic_salary) }}</b></div>
+                <div class="me-line"><span>{{ __('البدلات') }}</span><b>{{ $money($current->allowances) }}</b></div>
+                @if((float) $current->overtime_amount > 0)
+                    <div class="me-line"><span>{{ __('الإضافي') }}</span><b>{{ $money($current->overtime_amount) }}</b></div>
+                @endif
+                @php($meEarned = (float) $current->basic_salary + (float) $current->allowances + ((float) $current->overtime_amount > 0 ? (float) $current->overtime_amount : 0.0))
+                <div class="me-line total"><span>{{ __('الإجمالي') }}</span><b>{{ $money($meEarned) }}</b></div>
+            </div>
+            <div class="me-lines">
+                <div class="me-lines-title">{{ __('الاستقطاعات') }}</div>
+                <div class="me-line"><span>{{ __('التأمين') }}</span><b>{{ $money($current->employee_insurance) }}</b></div>
+                <div class="me-line"><span>{{ __('الضريبة') }}</span><b>{{ $money($current->income_tax) }}</b></div>
+                <div class="me-line"><span>{{ __('صندوق الشهداء') }}</span><b>{{ $money($current->martyrs_fund) }}</b></div>
+                <div class="me-line"><span>{{ __('خصومات أخرى') }}</span><b>{{ $money((float) $current->absence_deduction + (float) $current->penalty_deduction + (float) $current->loans + (float) $current->other_deductions) }}</b></div>
+            </div>
+        </div>
+        <div class="me-net">
+            <span>{{ __('صافي الراتب') }}</span>
+            <strong>{{ $money($current->net_salary) }} <small>{{ __('ج.م') }}</small></strong>
+        </div>
+        <div class="me-pdf-row">
+            @if(!$currentPeriodOpen)
+                <a class="me-btn" href="{{ route('me.payslip', $current) }}"><i class="bi bi-download"></i> {{ __('تحميل قسيمة PDF') }}</a>
+            @else
+                <button type="button" class="me-btn" disabled><i class="bi bi-download"></i> {{ __('تحميل قسيمة PDF') }}</button>
+                <small>{{ __('بتتاح بعد ما الشهر يتقفل.') }}</small>
+            @endif
+        </div>
+    @else
+        <p class="me-empty">{{ __('لسه مفيش مرتب محسوب للشهر ده.') }}</p>
+    @endif
+</section>
 
 <section class="me-card">
     <header class="me-card-head">
@@ -202,4 +221,55 @@
         <button type="submit" class="me-btn primary">{{ __('حفظ كلمة المرور') }}</button>
     </form>
 </section>
+
+<script>
+  // The punch button unlocks only inside the work site HR set. The browser reads
+  // the position, and the server checks it again before anything is written.
+  (function () {
+    var form = document.getElementById('mePunchForm');
+    if (!form) return;
+    var button = document.getElementById('mePunchBtn');
+    var refuse = document.getElementById('meRefuse');
+    var latInput = document.getElementById('mePunchLat');
+    var lngInput = document.getElementById('mePunchLng');
+    var siteLat = parseFloat(form.dataset.lat);
+    var siteLng = parseFloat(form.dataset.lng);
+    var radius = parseFloat(form.dataset.radius);
+    var serverRefusal = @json((bool) session('punch_error'));
+
+    function block() { button.disabled = true; refuse.hidden = false; }
+
+    function distance(lat1, lng1, lat2, lng2) {
+      var earth = 6371000, dLat = (lat2 - lat1) * Math.PI / 180, dLng = (lng2 - lng1) * Math.PI / 180;
+      var a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+        + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return 2 * earth * Math.asin(Math.min(1, Math.sqrt(a)));
+    }
+
+    if (!navigator.geolocation || !isFinite(siteLat) || !isFinite(siteLng) || !(radius > 0)) {
+      block();
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(function (position) {
+      var lat = position.coords.latitude, lng = position.coords.longitude;
+      // A 0,0 fix is what the browser returns when it never got a real position.
+      if (!isFinite(lat) || !isFinite(lng) || (Math.abs(lat) < 0.000001 && Math.abs(lng) < 0.000001)) {
+        block();
+        return;
+      }
+      if (distance(lat, lng, siteLat, siteLng) > radius) {
+        block();
+        return;
+      }
+      latInput.value = lat.toFixed(6);
+      lngInput.value = lng.toFixed(6);
+      if (!serverRefusal) refuse.hidden = true;
+      button.disabled = false;
+    }, block, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+
+    // Guard against a double tap without touching the in-flight submission.
+    form.addEventListener('submit', function () { setTimeout(function () { button.disabled = true; }, 0); });
+  })();
+</script>
 @endsection
