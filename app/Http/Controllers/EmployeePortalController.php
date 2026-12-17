@@ -13,6 +13,7 @@ use App\Services\PayrollRunService;
 use App\Services\PayslipService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -85,28 +86,32 @@ class EmployeePortalController extends Controller
             'longitude' => ['required', 'numeric', 'between:-180,180'],
         ]);
 
-        // 0,0 is what a browser sends when it never got a real fix; treat it as no position.
-        if (abs((float) $data['latitude']) < 0.000001 && abs((float) $data['longitude']) < 0.000001) {
-            return back()->with('punch_error', __('أنت خارج نطاق موقع العمل، مينفعش تسجل الحضور.'));
-        }
-
         $employee = $request->user()->employee()->first();
         abort_if(!$employee, 403, __('هذا الحساب غير مرتبط بملف موظف.'));
 
+        // 0,0 is what a browser sends when it never got a real fix; treat it as no position.
+        if (abs((float) $data['latitude']) < 0.000001 && abs((float) $data['longitude']) < 0.000001) {
+            return $this->refusePunch((int) $employee->id, 'no_fix');
+        }
+
         $site = $this->settings->workSite();
         if (!$site['configured']) {
-            return back()->with('punch_error', __('أنت خارج نطاق موقع العمل، مينفعش تسجل الحضور.'));
+            return $this->refusePunch((int) $employee->id, 'no_work_site');
         }
 
         $distance = $this->distanceMetres((float) $data['latitude'], (float) $data['longitude'], (float) $site['lat'], (float) $site['lng']);
         if ($distance > (float) $site['radius']) {
-            return back()->with('punch_error', __('أنت خارج نطاق موقع العمل، مينفعش تسجل الحضور.'));
+            return $this->refusePunch((int) $employee->id, 'outside_radius', [
+                'distance_m' => (int) round($distance),
+                'radius_m' => (int) $site['radius'],
+            ]);
         }
 
         $date = today()->toDateString();
         $attendance = Attendance::firstOrNew(['employee_id' => $employee->id, 'attendance_date' => $date]);
 
         if ($attendance->check_in && $attendance->check_out) {
+            Log::notice('me.punch refused: day_complete', ['employee_id' => $employee->id, 'distance_m' => (int) round($distance)]);
             return back()->with('punch_error', __('حضور اليوم وانصرافه مسجلين خلاص.'));
         }
 
@@ -128,6 +133,7 @@ class EmployeePortalController extends Controller
             ])->save();
         } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface|\DomainException $closed) {
             // A closed attendance period or a finalized payroll run refuses the write.
+            Log::notice('me.punch refused: period_closed', ['employee_id' => $employee->id, 'distance_m' => (int) round($distance)]);
             return back()->with('punch_error', __('الفترة دي اتقفلت، كلم الـ HR.'));
         }
 
@@ -137,6 +143,17 @@ class EmployeePortalController extends Controller
         return back()->with('toast', $direction === 'in'
             ? __('تم تسجيل الحضور :time', ['time' => $checkIn])
             : __('تم تسجيل الانصراف :time', ['time' => $checkOut]));
+    }
+
+    /**
+     * Every refusal shows the employee one sentence and leaves a log line with the
+     * reason and the measured distance, never the coordinates.
+     */
+    private function refusePunch(int $employeeId, string $reason, array $context = [])
+    {
+        Log::notice('me.punch refused: ' . $reason, array_merge(['employee_id' => $employeeId], $context));
+
+        return back()->with('punch_error', __('أنت خارج نطاق موقع العمل، مينفعش تسجل الحضور.'));
     }
 
     /** Great-circle distance in metres between two points. */
