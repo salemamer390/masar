@@ -7,7 +7,7 @@ $helpTip = fn (?string $t) => filled($t) ? '<button type="button" class="help-ti
 <div class="page-head" style="display:flex;justify-content:flex-end"><a class="btn btn-outline-primary" href="{{ route('salaries.index') }}"><i class="bi bi-cash-stack"></i> {{ __('هياكل الرواتب') }}</a></div>
 @if(request()->boolean('setup'))<div class="setup-required-banner" role="alert"><i class="bi bi-exclamation-octagon-fill"></i><div><strong>{{ __('خطوة إجبارية قبل إدخال أي بيانات') }}</strong><p>{{ __('اضبط الآن الكروت المعلّمة بالأحمر في تبويب «أوقات الدوام»: الدوام اليومي، دورة المسير وتصحيح الحضور، وأيام الراحة الأسبوعية. لا تُدخل أي موظفين أو حضور أو رواتب قبل حفظ هذه الإعدادات، لأن كل الحسابات تعتمد عليها.') }}</p></div></div>@endif
 <div class="alert alert-warning mb-3"><i class="bi bi-shield-check ms-1"></i> {{ __('التعديلات تطبق على الحسابات الجديدة فقط. المسيرات المعتمدة أو المقفلة تحتفظ بلقطة مستقلة من قواعدها.') }}</div>
-<nav class="settings-tabs" aria-label="{{ __('أقسام الإعدادات') }}"><button type="button" class="settings-tab active" data-settings-tab="payrollRules"><i class="bi bi-cash-stack"></i> {{ __('قواعد الرواتب') }}</button><button type="button" class="settings-tab" data-settings-tab="operational"><i class="bi bi-clock-history"></i> {{ __('أوقات الدوام') }}</button><button type="button" class="settings-tab" data-settings-tab="attendancePenalties"><i class="bi bi-alarm"></i> {{ __('لائحة الجزاءات') }}</button><button type="button" class="settings-tab" data-settings-tab="holidays"><i class="bi bi-calendar-event"></i> {{ __('العطلات الرسمية') }}</button><button type="button" class="settings-tab" data-settings-tab="history"><i class="bi bi-clock-history"></i> {{ __('سجل التعديلات') }}</button><button type="button" class="settings-tab" data-settings-tab="leavePolicy"><i class="bi bi-calendar2-heart"></i> {{ __('إعدادات الإجازات') }}</button><button type="button" class="settings-tab" data-settings-tab="calcRules"><i class="bi bi-sliders"></i> {{ __('قواعد أساس الحساب') }}</button></nav>
+<nav class="settings-tabs" aria-label="{{ __('أقسام الإعدادات') }}"><button type="button" class="settings-tab active" data-settings-tab="payrollRules"><i class="bi bi-cash-stack"></i> {{ __('قواعد الرواتب') }}</button><button type="button" class="settings-tab" data-settings-tab="operational"><i class="bi bi-clock-history"></i> {{ __('أوقات الدوام') }}</button><button type="button" class="settings-tab" data-settings-tab="workLocation"><i class="bi bi-geo-alt"></i> {{ __('موقع العمل') }}</button><button type="button" class="settings-tab" data-settings-tab="attendancePenalties"><i class="bi bi-alarm"></i> {{ __('لائحة الجزاءات') }}</button><button type="button" class="settings-tab" data-settings-tab="holidays"><i class="bi bi-calendar-event"></i> {{ __('العطلات الرسمية') }}</button><button type="button" class="settings-tab" data-settings-tab="history"><i class="bi bi-clock-history"></i> {{ __('سجل التعديلات') }}</button><button type="button" class="settings-tab" data-settings-tab="leavePolicy"><i class="bi bi-calendar2-heart"></i> {{ __('إعدادات الإجازات') }}</button><button type="button" class="settings-tab" data-settings-tab="calcRules"><i class="bi bi-sliders"></i> {{ __('قواعد أساس الحساب') }}</button></nav>
 
 <form id="payrollRules" class="settings-tab-pane" method="POST" action="{{ route('payroll.settings.update') }}" data-track-dirty="true">@csrf @method('PUT')
 <div class="settings-effective"><div class="settings-effective-text"><strong><i class="bi bi-calendar2-check ms-1"></i> {{ __('التعديلات الجديدة تسري من التاريخ المحدد') }}</strong><span>{{ __('حدد التاريخ الذي تبدأ منه القواعد الجديدة.') }}</span></div><div class="settings-effective-field"><label class="form-label">{{ __('تاريخ السريان') }}</label><input type="date" name="effective_from" value="{{ old('effective_from', now()->toDateString()) }}" class="form-control" required></div></div>
@@ -569,6 +569,23 @@ $helpTip = fn (?string $t) => filled($t) ? '<button type="button" class="help-ti
 </div>
 
 
+<form id="workLocation" class="settings-tab-pane" method="POST" action="{{ route('payroll.settings.work-location.update') }}" data-track-dirty="true" hidden>@csrf @method('PUT')
+    <div class="settings-cards">
+        <div class="settings-card wide">
+            <div class="settings-card-head"><h3>{{ __('موقع العمل') }}</h3><span>{{ __('المكان المسموح فيه تسجيل الحضور والانصراف من الموبايل.') }}</span></div>
+            <div class="settings-card-grid">
+                <div class="settings-field"><label class="form-label">{{ __('اسم الموقع') }}</label><input type="text" name="work_site_name" class="form-control" maxlength="100" value="{{ old('work_site_name', $operationalSettings['work_site_name'] ?? '') }}"></div>
+                <div class="settings-field"><label class="form-label">{{ __('نصف القطر المسموح') }}</label><div class="input-group settings-unit"><input type="number" min="10" max="5000" step="1" name="work_site_radius_m" class="form-control" value="{{ old('work_site_radius_m', $operationalSettings['work_site_radius_m'] ?? 150) }}" required><span class="input-group-text">{{ __('متر') }}</span></div></div>
+                <div class="settings-field"><label class="form-label">{{ __('خط العرض') }}</label><input type="text" name="work_site_lat" dir="ltr" inputmode="decimal" class="form-control" value="{{ old('work_site_lat', $operationalSettings['work_site_lat'] ?? '') }}" required></div>
+                <div class="settings-field"><label class="form-label">{{ __('خط الطول') }}</label><input type="text" name="work_site_lng" dir="ltr" inputmode="decimal" class="form-control" value="{{ old('work_site_lng', $operationalSettings['work_site_lng'] ?? '') }}" required></div>
+            </div>
+            <div class="settings-loc-actions"><button type="button" class="btn btn-outline-primary" id="workSiteUseCurrent"><i class="bi bi-geo-alt"></i> {{ __('استخدام موقعي الحالي') }}</button></div>
+            <small class="settings-loc-message" id="workSiteGeoMessage" role="status" hidden>{{ __('مش قادرين نحدد موقعك، جرّب تاني.') }}</small>
+        </div>
+    </div>
+    <div class="settings-save-bar" data-save-bar hidden><span class="settings-save-text">{{ __('تعديلات غير محفوظة:') }} <b data-dirty-count>0</b></span><span class="settings-save-actions"><button type="button" class="btn btn-outline-light" data-revert>{{ __('تراجع') }}</button><button type="button" class="btn btn-primary" data-save><i class="bi bi-save"></i> {{ __('حفظ التعديلات') }}</button></span></div>
+</form>
+
 <form id="attendancePenalties" class="settings-tab-pane" method="POST" action="{{ route('payroll.settings.attendance-penalties.update') }}" data-track-dirty="true" hidden>@csrf @method('PUT')
 @php($apTiers = old('tiers', $attendancePenaltyPolicy['tiers']))
 @php([$apGroups, $apMatrixFit, $apByOcc, $apOccLabel, $apKindLabels, $apKindIcons] = call_user_func(function (array $apTiers): array {
@@ -742,6 +759,9 @@ if(pill&&sw)sw.addEventListener('change',()=>{pill.textContent=sw.checked?window
 
 @push('styles')
 <style>
+.settings-loc-actions{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
+.settings-loc-message{display:block;margin-top:10px;color:#c62828;font-size:12px;font-weight:700}
+.settings-card-grid .settings-field input[dir=ltr]{text-align:left}
 .allowance-toggle{display:flex;align-items:center;gap:.5rem;margin-bottom:1rem;cursor:pointer}
 .allowance-toggle .settings-hint{margin:0}
 [data-allowances-card].allowances-off .allowance-row,[data-allowances-card].allowances-off .allowance-bar,[data-allowances-card].allowances-off .allowance-legend{opacity:.4;pointer-events:none;filter:grayscale(1)}
@@ -841,4 +861,42 @@ document.addEventListener('masar:error', (event) => {
 @endpush
 @push('styles')
 <link href="{{ asset('leave-policy.css') }}?v={{ @filemtime(public_path('leave-policy.css')) }}" rel="stylesheet">
+@endpush
+
+@push('scripts')
+<script>
+  // HR stands at the office and the browser fills the point. A fix the browser
+  // cannot confirm (refused, timed out, or the 0,0 placeholder Chrome returns
+  // when it has no real position) leaves the fields exactly as they were.
+  (function () {
+    const button = document.getElementById('workSiteUseCurrent');
+    if (!button) return;
+    const latInput = document.querySelector('[name="work_site_lat"]');
+    const lngInput = document.querySelector('[name="work_site_lng"]');
+    const message = document.getElementById('workSiteGeoMessage');
+
+    function realFix(lat, lng) {
+      if (!isFinite(lat) || !isFinite(lng)) return false;
+      if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return false;
+      return !(Math.abs(lat) < 0.000001 && Math.abs(lng) < 0.000001);
+    }
+    function failed() { button.disabled = false; message.hidden = false; }
+
+    button.addEventListener('click', function () {
+      message.hidden = true;
+      if (!navigator.geolocation) { message.hidden = false; return; }
+      button.disabled = true;
+      navigator.geolocation.getCurrentPosition(function (position) {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        if (!realFix(lat, lng)) { failed(); return; }
+        latInput.value = lat.toFixed(6);
+        lngInput.value = lng.toFixed(6);
+        latInput.dispatchEvent(new Event('input', { bubbles: true }));
+        lngInput.dispatchEvent(new Event('input', { bubbles: true }));
+        button.disabled = false;
+      }, failed, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    });
+  })();
+</script>
 @endpush
