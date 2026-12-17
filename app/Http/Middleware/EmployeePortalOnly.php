@@ -19,6 +19,7 @@ class EmployeePortalOnly
     /** Route names the employee account may reach. */
     private const ALLOWED_ROUTES = [
         'me.index',
+        'me.punch',
         'me.password',
         'logout',
         'locale.switch',
