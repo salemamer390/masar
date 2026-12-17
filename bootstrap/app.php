@@ -35,7 +35,13 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // The employee's punch is a plain form post from a page that can sit open all day,
+        // so an expired token lands back on his page with one sentence instead of a bare error.
+        $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, $request) {
+            if ($request->is('me/punch') && $request->user()) {
+                return redirect()->route('me.index')->with('punch_error', __('انتهت صلاحية الصفحة، حدّث الصفحة وجرّب تاني.'));
+            }
+        });
     })
     ->booted(function () {
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function ($event) {
