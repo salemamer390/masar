@@ -2,9 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AttendanceSource;
+use App\Models\ActivityLog;
 use App\Models\Attendance;
 use App\Models\PayrollRecord;
+use App\Services\AttendanceMetricsService;
 use App\Services\HrOperationalSettingsService;
+use App\Services\PayrollPeriodGuard;
+use App\Services\PayrollRunService;
 use App\Services\PayslipService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -64,7 +69,85 @@ class EmployeePortalController extends Controller
             'current' => $current,
             'previous' => $previous,
             'currentPeriodOpen' => $current ? $current->payrollRun?->status !== 'Locked' : true,
+            'workSite' => $this->settings->workSite(),
         ]);
+    }
+
+    /**
+     * حضور / انصراف from the employee's own phone. One pair per day, and only
+     * inside the work site HR set (point + radius), otherwise nothing is written.
+     * The punch lands in the same attendance row the monthly sheet reads.
+     */
+    public function punch(Request $request, PayrollPeriodGuard $periodGuard)
+    {
+        $data = $request->validate([
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+        ]);
+
+        // 0,0 is what a browser sends when it never got a real fix; treat it as no position.
+        if (abs((float) $data['latitude']) < 0.000001 && abs((float) $data['longitude']) < 0.000001) {
+            return back()->with('punch_error', __('أنت خارج نطاق موقع العمل، مينفعش تسجل الحضور.'));
+        }
+
+        $employee = $request->user()->employee()->first();
+        abort_if(!$employee, 403, __('هذا الحساب غير مرتبط بملف موظف.'));
+
+        $site = $this->settings->workSite();
+        if (!$site['configured']) {
+            return back()->with('punch_error', __('أنت خارج نطاق موقع العمل، مينفعش تسجل الحضور.'));
+        }
+
+        $distance = $this->distanceMetres((float) $data['latitude'], (float) $data['longitude'], (float) $site['lat'], (float) $site['lng']);
+        if ($distance > (float) $site['radius']) {
+            return back()->with('punch_error', __('أنت خارج نطاق موقع العمل، مينفعش تسجل الحضور.'));
+        }
+
+        $date = today()->toDateString();
+        $attendance = Attendance::firstOrNew(['employee_id' => $employee->id, 'attendance_date' => $date]);
+
+        if ($attendance->check_in && $attendance->check_out) {
+            return back()->with('punch_error', __('حضور اليوم وانصرافه مسجلين خلاص.'));
+        }
+
+        $direction = $attendance->check_in ? 'out' : 'in';
+        $now = now()->format('H:i');
+        $checkIn = $direction === 'in' ? $now : $attendance->check_in;
+        $checkOut = $direction === 'out' ? $now : $attendance->check_out;
+
+        try {
+            $periodGuard->ensureOpen($date);
+            $attendance->fill([
+                'check_in' => $checkIn,
+                'check_out' => $checkOut,
+                ...app(AttendanceMetricsService::class)->metrics($employee, $checkIn, $checkOut),
+                'source' => AttendanceSource::SelfPunch->value,
+                'approval_status' => 'Approved',
+                'approved_by' => null,
+                'approved_at' => null,
+            ])->save();
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface|\DomainException $closed) {
+            // A closed attendance period or a finalized payroll run refuses the write.
+            return back()->with('punch_error', __('الفترة دي اتقفلت، كلم الـ HR.'));
+        }
+
+        app(PayrollRunService::class)->refreshEmployeeInOpenDrafts((int) $employee->id);
+        ActivityLog::record('attendance_self_punch_' . $direction, 'Employee punch from his own page.', $attendance, null, ['latitude' => $data['latitude'], 'longitude' => $data['longitude'], 'distance_m' => (int) round($distance)], 'attendance');
+
+        return back()->with('toast', $direction === 'in'
+            ? __('تم تسجيل الحضور :time', ['time' => $checkIn])
+            : __('تم تسجيل الانصراف :time', ['time' => $checkOut]));
+    }
+
+    /** Great-circle distance in metres between two points. */
+    private function distanceMetres(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $earth = 6371000.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+
+        return 2 * $earth * asin(min(1.0, sqrt($a)));
     }
 
     public function updatePassword(Request $request)

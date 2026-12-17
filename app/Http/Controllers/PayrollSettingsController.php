@@ -242,6 +242,51 @@ class PayrollSettingsController extends Controller
         return $request->wantsJson() ? response()->json(['success' => true, 'message' => 'Leave policy saved.']) : back()->with('toast', __('تم حفظ إعدادات الإجازات بنجاح.'));
     }
 
+    /**
+     * The one work site an employee must stand in to punch from his own page.
+     * Stored as four rows of hr_operational_settings, so no schema change.
+     */
+    public function updateWorkLocation(Request $request, HrOperationalSettingsService $hrSettings)
+    {
+        $data = $request->validate([
+            'work_site_name' => ['nullable', 'string', 'max:100'],
+            'work_site_lat' => ['required', 'numeric', 'between:-90,90', function ($attribute, $value, $fail) use ($request) {
+                // 0,0 is what a browser sends when it never got a real fix; it is not a place.
+                if (abs((float) $value) < 0.000001 && abs((float) $request->input('work_site_lng', 0)) < 0.000001) {
+                    $fail(__('الإحداثيات دي مش موقع حقيقي، حدد الموقع تاني.'));
+                }
+            }],
+            'work_site_lng' => ['required', 'numeric', 'between:-180,180'],
+            'work_site_radius_m' => ['required', 'integer', 'min:10', 'max:5000'],
+        ]);
+
+        $companyId = (int) auth()->user()->company_id;
+        $labels = [
+            'work_site_name' => 'اسم موقع العمل',
+            'work_site_lat' => 'موقع العمل (خط العرض)',
+            'work_site_lng' => 'موقع العمل (خط الطول)',
+            'work_site_radius_m' => 'نصف القطر المسموح (متر)',
+        ];
+
+        DB::transaction(function () use ($companyId, $data, $labels, $hrSettings) {
+            DB::table('companies')->where('id', $companyId)->lockForUpdate()->first();
+            $hrSettings->flush();
+            foreach ($labels as $key => $label) {
+                DB::table('hr_operational_settings')->updateOrInsert(
+                    ['company_id' => $companyId, 'setting_key' => $key],
+                    ['setting_value' => (string) ($data[$key] ?? ''), 'label' => $label, 'updated_at' => now(), 'created_at' => now()]
+                );
+            }
+        });
+
+        $hrSettings->flush();
+        ActivityLog::record('work_site_update', 'تم تحديث موقع العمل ونصف القطر المسموح.');
+
+        return $request->wantsJson()
+            ? response()->json(['success' => true, 'settings' => $data])
+            : back()->with('toast', __('تم حفظ موقع العمل.'));
+    }
+
     public function updateOperational(Request $request, AttendanceMetricsService $attendanceMetrics, PayrollRunService $payrollRuns, HrOperationalSettingsService $hrSettings)
     {
         $data = $request->validate([
