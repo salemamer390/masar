@@ -92,7 +92,7 @@ Route::get('/sitemap.xml', function () {
         ->filter(fn ($name) => Route::has($name))
         ->map(fn ($name) => route($name));
     if (Route::has('site.solution') && class_exists(\App\Support\SolutionPages::class)) {
-        foreach (array_keys(\App\Support\SolutionPages::all()) as $slug) {
+        foreach (array_keys(\App\Support\SolutionPages::everything()) as $slug) {
             $urls->push(route('site.solution', $slug));
         }
     }

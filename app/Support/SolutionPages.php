@@ -8,7 +8,18 @@ namespace App\Support;
  */
 class SolutionPages
 {
+    /**
+     * Solution pages shown in the site menu and the header nav.
+     * Pages flagged `nav_hidden` stay out of the menu (the header is tight on
+     * desktop) but are still routable, indexable and listed in the sitemap.
+     */
     public static function all(): array
+    {
+        return array_filter(static::everything(), fn (array $page) => empty($page['nav_hidden']));
+    }
+
+    /** Every solution page, including the ones kept out of the menu. */
+    public static function everything(): array
     {
         return [
             'attendance' => [
@@ -126,6 +137,7 @@ class SolutionPages
             'hr-manager' => [
                 'icon' => '◆',
                 'nav' => 'مدير اتش ار',
+                'nav_hidden' => true,
                 'title' => 'مدير اتش ار: شغله اليومي وإزاي تنظمه | اودير HR',
                 'description' => 'مدير اتش ار بيدير الحضور والإجازات والجزاءات والرواتب والتقارير. شوف إزاي اودير HR بيجمع شغل الموارد البشرية اليومي في نظام واحد بدل ملفات إكسل.',
                 'eyebrow' => 'مدير اتش ار',
@@ -200,6 +212,6 @@ class SolutionPages
 
     public static function find(string $slug): ?array
     {
-        return static::all()[$slug] ?? null;
+        return static::everything()[$slug] ?? null;
     }
 }
