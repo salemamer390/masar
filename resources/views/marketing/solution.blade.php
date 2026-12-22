@@ -31,10 +31,16 @@
 </header>
 <main>
 <section class="sp-hero"><div class="wrap"><span class="sp-eyebrow">{{ $page['icon'] }} {{ $page['eyebrow'] }}</span><h1>{{ $page['h1'] }}</h1><p>{{ $page['lead'] }}</p><div class="sp-cta"><a class="btn primary" href="{{ route('site.signup') }}">أنشئ حساب شركتك مجانًا　←</a><a class="btn" href="{{ route('site.features') }}">كل المميزات</a></div></div></section>
+@if (!empty($page['sections']))
+@foreach ($page['sections'] as $i => $sec)
+<section class="sp-sec{{ $i % 2 ? ' alt' : '' }}"><div class="wrap"><div class="sp-head"><h2>{{ $sec['title'] }}</h2>@if (!empty($sec['sub']))<p>{{ $sec['sub'] }}</p>@endif</div>@if (($sec['type'] ?? 'cards') === 'steps')<div class="sp-steps">@foreach ($sec['items'] as $st)<div class="sp-step"><div class="sp-num">{{ $st[0] }}</div><h3>{{ $st[1] }}</h3><p>{{ $st[2] }}</p></div>@endforeach</div>@else<div class="sp-grid">@foreach ($sec['items'] as $f)<article class="sp-card"><span class="sp-ico">{{ $f[0] }}</span><h3>{{ $f[1] }}</h3><p>{{ $f[2] }}</p></article>@endforeach</div>@endif</div></section>
+@endforeach
+@else
 <section class="sp-sec"><div class="wrap"><div class="sp-head"><h2>ماذا يقدّم لك؟</h2><p>أدوات عملية مصممة لتناسب شغل الموارد البشرية اليومي.</p></div><div class="sp-grid">@foreach ($page['features'] as $f)<article class="sp-card"><span class="sp-ico">{{ $f[0] }}</span><h3>{{ $f[1] }}</h3><p>{{ $f[2] }}</p></article>@endforeach</div></div></section>
 <section class="sp-sec alt"><div class="wrap"><div class="sp-head"><h2>تبدأ إزاي؟</h2><p>ثلاث خطوات بسيطة.</p></div><div class="sp-steps">@foreach ($page['steps'] as $st)<div class="sp-step"><div class="sp-num">{{ $st[0] }}</div><h3>{{ $st[1] }}</h3><p>{{ $st[2] }}</p></div>@endforeach</div></div></section>
-<section class="sp-sec"><div class="wrap"><div class="sp-head"><h2>أسئلة شائعة</h2></div><div class="sp-faq">@foreach ($page['faq'] as $q)<div class="sp-q"><h3>{{ $q[0] }}</h3><p>{{ $q[1] }}</p></div>@endforeach</div></div></section>
-<section class="sp-sec alt"><div class="wrap"><div class="sp-head"><h2>أدوات أخرى في اودير HR</h2></div><div class="sp-rel">@foreach ($page['related'] as $r)<a href="{{ route('site.solution', $r) }}"><span class="sp-ico">{{ $all[$r]['icon'] }}</span>{{ $all[$r]['nav'] }}</a>@endforeach</div></div></section>
+@endif
+<section class="sp-sec{{ !empty($page['sections']) && count($page['sections']) % 2 ? ' alt' : '' }}"><div class="wrap"><div class="sp-head"><h2>أسئلة شائعة</h2></div><div class="sp-faq">@foreach ($page['faq'] as $q)<div class="sp-q"><h3>{{ $q[0] }}</h3><p>{{ $q[1] }}</p></div>@endforeach</div></div></section>
+<section class="sp-sec{{ !empty($page['sections']) && count($page['sections']) % 2 ? '' : ' alt' }}"><div class="wrap"><div class="sp-head"><h2>أدوات أخرى في اودير HR</h2></div><div class="sp-rel">@foreach ($page['related'] as $r)<a href="{{ route('site.solution', $r) }}"><span class="sp-ico">{{ $all[$r]['icon'] }}</span>{{ $all[$r]['nav'] }}</a>@endforeach</div></div></section>
 <section class="wrap bottom-cta"><div class="cta-box"><div><h2>ابدأ تنظيم الموارد البشرية اليوم</h2><p>أنشئ حساب شركتك، وأضف فريقك، وابدأ إدارة عملياتك من لوحة واحدة.</p></div><a class="btn" href="{{ route('site.signup') }}">إنشاء حساب جديد　←</a></div></section>
 </main>
 <footer class="footer"><div class="wrap footer-inner"><span>© 2026 اودير HR — جميع الحقوق محفوظة</span><span><a href="{{ route('site.articles') }}">المقالات</a>　·　<a href="{{ route('site.privacy') }}">سياسة الخصوصية</a>　·　<a href="{{ route('site.terms') }}">شروط الاستخدام</a></span>@include('marketing.footer-brand')</div></footer>

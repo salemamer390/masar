@@ -87,7 +87,7 @@ Route::get('/robots.txt', fn () => response(
 Route::get('/sitemap.xml', function () {
     // Bump this whenever the public marketing copy changes. Google reads <lastmod>
     // as a signal of which URLs are worth re-crawling, so it must stay honest.
-    $lastmod = '2026-12-16';
+    $lastmod = '2026-12-22';
     $urls = collect(['site.home', 'site.features', 'site.about', 'site.contact', 'site.signup', 'site.articles'])
         ->filter(fn ($name) => Route::has($name))
         ->map(fn ($name) => route($name));
