@@ -70,7 +70,7 @@ if (! function_exists('arabic_label')) {
             'Paid' => 'تم الصرف', 'Required' => 'مطلوب', 'Completed' => 'مكتمل',
             'Under Review' => 'قيد المراجعة', 'Present' => 'حاضر', 'Late' => 'متأخر',
             'Absent' => 'غائب', 'Leave' => 'إجازة', 'On Leave' => 'في إجازة',
-            'manual' => 'إدخال يدوي', 'device' => 'جهاز حضور', 'api' => 'تكامل نظامي',
+            'manual' => 'إدخال يدوي', 'device' => 'جهاز حضور', 'api' => 'تكامل نظامي', 'self_punch' => 'من صفحة الموظف',
             'Gross' => 'الراتب الإجمالي', 'Net' => 'الراتب الصافي',
         ][$value] ?? $value;
     }

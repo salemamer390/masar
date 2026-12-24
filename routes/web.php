@@ -806,6 +806,10 @@ Route::middleware(['no_auth_cache', 'owner'])->prefix('owner')->name('owner.')->
 // for the rule that keeps this account out of every other screen.
 Route::middleware(['auth', 'no_auth_cache', 'subscription'])->prefix('me')->name('me.')->group(function () {
     Route::get('/', [\App\Http\Controllers\EmployeePortalController::class, 'show'])->name('index');
+    // The employee's own attendance punch, sent by the button on /me with his
+    // position. Registered here or the page cannot render: it builds the form
+    // action with route('me.punch').
+    Route::post('/punch', [\App\Http\Controllers\EmployeePortalController::class, 'punch'])->name('punch');
     Route::put('/password', [\App\Http\Controllers\EmployeePortalController::class, 'updatePassword'])
         ->middleware('throttle:6,1')->name('password');
     Route::get('/payslips/{payrollRecord}/pdf', [\App\Http\Controllers\EmployeePortalController::class, 'payslip'])
