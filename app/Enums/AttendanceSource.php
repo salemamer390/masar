@@ -8,6 +8,7 @@ enum AttendanceSource: string
     case Manual = 'manual';
     case Imported = 'imported';
     case Adjustment = 'adjustment';
+    case SelfPunch = 'self_punch';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum AttendanceSource: string
             self::Manual => 'يدوي',
             self::Imported => 'استيراد',
             self::Adjustment => 'تعديل',
+            self::SelfPunch => 'من صفحة الموظف',
         };
     }
 }
