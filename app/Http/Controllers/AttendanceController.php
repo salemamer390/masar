@@ -392,7 +392,11 @@ class AttendanceController extends Controller
             $startMinutes = $this->timeToMinutes($start);
             $endMinutes = $this->timeToMinutes($end);
             if ($endMinutes <= $startMinutes) $endMinutes += 1440;
-            if ($out <= $in) $out += 1440;
+            // Only a genuinely earlier clock means the shift ran past midnight. Equal
+            // times are a zero-length day (a punch in and out inside the same minute,
+            // or the same punch sent twice); rolling that to the next day invented a
+            // 24-hour span and paid it out as overtime.
+            if ($out < $in) $out += 1440;
 
             // Only time before the shift or after the shift is potential OT.
             $segments = [];

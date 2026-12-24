@@ -56,8 +56,10 @@
             <strong>{{ $today?->check_out ? \Illuminate\Support\Carbon::parse($today->check_out)->format('H:i') : '—' }}</strong>
         </div>
     </div>
+    {{-- The sentence sits outside the block below: when the day already has both
+         punches the form is gone, and the server's refusal still has to be read. --}}
+    <p class="me-refuse" id="meRefuse" @if(!session('punch_error') && $workSite['configured']) hidden @endif>{{ $refusal }}</p>
     @if($punchState !== 'done')
-        <p class="me-refuse" id="meRefuse" @if(!session('punch_error') && $workSite['configured']) hidden @endif>{{ $refusal }}</p>
         <form method="POST" action="{{ route('me.punch') }}" class="me-punch" id="mePunchForm"
               data-lat="{{ $workSite['lat'] }}" data-lng="{{ $workSite['lng'] }}" data-radius="{{ $workSite['radius'] }}">
             @csrf
