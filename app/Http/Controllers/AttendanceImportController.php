@@ -215,14 +215,14 @@ class AttendanceImportController extends Controller
             // The commit must match the exact interpretation last shown to the user.
             if (!hash_equals($this->previewKey($token, $unit['key'], $map, $options), (string) $request->input('preview_key', ''))) {
                 return $this->renderPreview($token, $fileName, $units, $skipped, $sheets, $unit['key'], $postedMap, $postedOptions,
-                    'تغيّرت الورقة أو التعيين أو الخيارات بعد آخر معاينة. راجع المعاينة المحدّثة ثم اضغط «اعتماد واستيراد».');
+                    'تغيّرت الورقة أو التعيين بعد آخر معاينة، والمعاينة اتحدّثت دلوقتي. راجعها ثم اضغط «اعتماد واستيراد».');
             }
             if ($error = $this->validateMapForLayout($unit['layout'], $map, $options)) {
                 return $this->renderPreview($token, $fileName, $units, $skipped, $sheets, $unit['key'], $postedMap, $postedOptions, $error);
             }
             if ($this->unitHasAmbiguousDates($unit, $map, $sheets) && $options['date_format'] === '') {
                 return $this->renderPreview($token, $fileName, $units, $skipped, $sheets, $unit['key'], $postedMap, $postedOptions,
-                    'الورقة تحتوي تواريخ نصية غامضة مثل 03/04/2026. حدد «تنسيق التاريخ النصي» ثم حدّث المعاينة.');
+                    'الورقة تحتوي تواريخ نصية غامضة مثل 03/04/2026. ارجع لخطوة الأوراق وحدد «تنسيق التاريخ النصي»، والمعاينة بتتحدّث لوحدها بعد الاختيار.');
             }
 
             $unit['map'] = $map;
@@ -235,7 +235,7 @@ class AttendanceImportController extends Controller
                 return $this->renderPreview($token, $fileName, $units, $skipped, $sheets, $unit['key'], $postedMap, $postedOptions,
                     "سيُحدَّث {$overwriteStats['total']} سجلًا موجودًا"
                     . ($overwriteStats['manual'] ? " (منها {$overwriteStats['manual']} مُدخل يدويًا أو معتمد)" : '')
-                    . '. أكّد خيار التحديث في المعاينة ثم اضغط «اعتماد واستيراد».');
+                    . '. علّم على «أؤكد تحديث» في نفس الرسالة فوق، ثم اضغط «اعتماد واستيراد».');
             }
 
             $batch = \App\Models\AttendanceImportBatch::create([
