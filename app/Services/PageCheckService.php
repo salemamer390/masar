@@ -47,6 +47,11 @@ class PageCheckService
      */
     public function pages(int $companyId = 0): array
     {
+        // المتصل قد يمرّر الشركة؛ وإلا نأخذها من رابط الفحص (?company=) أو من الإعداد.
+        if (!$companyId) {
+            $companyId = (int) (request()->query('company') ?: config('app.page_check_company'));
+        }
+
         $covered = [];
         $skipped = [];
 
