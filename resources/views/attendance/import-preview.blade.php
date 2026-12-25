@@ -20,7 +20,14 @@ $stats = $current['preview'];
     <input type="hidden" name="wizard_step" id="attendanceWizardStep" value="{{ request('wizard_step','sheets') === 'review' || $error ? 'review' : 'sheets' }}">
     <div class="wizard-body">
       <div class="file-chip mb-3">{{ $fileName }}</div>
-      @if($error)<div class="alert alert-danger" role="alert">{{ $error }}</div>@endif
+      @if($error)<div class="alert alert-danger" role="alert">{{ $error }}
+        @if($stats['overwrites'] > 0)
+        <div class="form-check mt-2 mb-0">
+          <input class="form-check-input options-check" type="checkbox" id="ow-{{ $selectedUnit }}" name="options_{{ $selectedUnit }}[overwrite]" value="1" @if(!empty($current['options']['overwrite'])) checked @endif>
+          <label class="form-check-label small" for="ow-{{ $selectedUnit }}">{{ __('أؤكد تحديث') }} {{ $stats['overwrites'] }} {{ __('سجلًا موجودًا ببيانات الملف.') }}</label>
+        </div>
+        @endif
+      </div>@endif
       @if($skipped)<div class="import-note mb-3"><strong>أوراق تم تخطيها</strong><ul class="mb-0">@foreach($skipped as $sheet)<li>{{ $sheet['name'] }}: {{ $sheet['skip_reason'] }}</li>@endforeach</ul></div>@endif
       <section data-att-stage="sheets">
         <div class="import-section-title">الأوراق وربط الأعمدة</div>
@@ -92,14 +99,7 @@ $stats = $current['preview'];
         <div class="d-flex justify-content-end mt-3"><button type="button" class="btn btn-primary" data-att-next>متابعة للمراجعة <i class="bi bi-arrow-left"></i></button></div>
       </section>
       <section data-att-stage="review" hidden>
-        <div class="import-section-title">مراجعة البيانات قبل الاستيراد</div>
-        <p class="small text-muted">لا تُحفظ البيانات قبل التأكيد. البصمات الزائدة تُحفظ للمراجعة دون استبدال السجل الحالي.</p>
-        <div class="import-stats">
-          <div class="import-stat neutral"><span>سجلات قابلة للمعالجة</span><strong>{{ $stats['row_count'] }}</strong></div>
-          <div class="import-stat good"><span>موظفون مطابقون</span><strong>{{ $stats['employee_count'] }}</strong></div>
-          <div class="import-stat blue"><span>سجلات موجودة</span><strong>{{ $stats['overwrites'] }}</strong></div>
-          <div class="import-stat bad"><span>رسائل تحقق / مراجعة</span><strong>{{ count($stats['errors']) }}</strong></div>
-        </div>
+        @if(empty($error))
         @foreach($units as $unit)
           @if($unit['key']===$selectedUnit)
         @if($unit['preview']['overwrites'] > 0)
@@ -108,11 +108,17 @@ $stats = $current['preview'];
           <label class="form-check-label small" for="ow-{{ $unit['key'] }}">{{ __('أؤكد تحديث') }} {{ $unit['preview']['overwrites'] }} {{ __('سجلًا موجودًا ببيانات الملف.') }}</label>
         </div>
         @endif
-
-
           @endif
         @endforeach
-        @if($stats['overwrites'])<div class="alert alert-info">سيُحدَّث {{ $stats['overwrites'] }} سجلًا موجودًا فقط بعد موافقتك.</div>@endif
+        @endif
+        <div class="import-section-title">مراجعة البيانات قبل الاستيراد</div>
+        <p class="small text-muted">لا تُحفظ البيانات قبل التأكيد. البصمات الزائدة تُحفظ للمراجعة دون استبدال السجل الحالي.</p>
+        <div class="import-stats">
+          <div class="import-stat neutral"><span>سجلات قابلة للمعالجة</span><strong>{{ $stats['row_count'] }}</strong></div>
+          <div class="import-stat good"><span>موظفون مطابقون</span><strong>{{ $stats['employee_count'] }}</strong></div>
+          <div class="import-stat blue"><span>سجلات موجودة</span><strong>{{ $stats['overwrites'] }}</strong></div>
+          <div class="import-stat bad"><span>رسائل تحقق / مراجعة</span><strong>{{ count($stats['errors']) }}</strong></div>
+        </div>
         @if($stats['deferred_existing'])<div class="alert alert-warning">{{ $stats['deferred_existing'] }} أيام ببصمات زائدة: السجل الحالي سيبقى كما هو حتى مراجعة أخطاء البصمات.</div>@endif
         <div class="d-flex gap-2 mb-3 flex-wrap">
           @if($stats['errors'])<button class="btn btn-outline-danger btn-sm" type="submit" formaction="{{ route('attendance.import.rejected') }}">تحميل تقرير المرفوضات والمراجعة كاملًا (Excel)</button>@endif
