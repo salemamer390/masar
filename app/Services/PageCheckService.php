@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * فحص صفحات الشركة: يفتح كل مسار GET مسجّل داخل نفس العملية (بدون شبكة)،
@@ -19,7 +21,8 @@ use Illuminate\Support\Facades\Auth;
 class PageCheckService
 {
     /** مسارات خارج نطاق الشركة: لوحة المالك، تطبيق الموبايل، وملفات النظام. */
-    private const SKIP_PREFIXES = ['owner', 'mobile', 'api', 'iclock', '_ignition', 'storage', 'up', 'build', 'vendor'];
+    private const SKIP_PREFIXES = ['owner', 'mobile', 'api', 'iclock', '_ignition', 'storage', 'up', 'build', 'vendor',
+        'reset-password', 'email', 'join', 'locale'];
 
     /** علامات خطأ داخل الصفحة نفسها: صفحة 200 قد تكون صفحة خطأ. */
     private const BODY_MARKERS = [
@@ -42,8 +45,13 @@ class PageCheckService
     /**
      * @return array{0: array<int, array{uri: string, name: ?string}>, 1: array<int, array{uri: string, reason: string}>}
      */
-    public function pages(): array
+    public function pages(int $companyId = 0): array
     {
+        // المتصل قد يمرّر الشركة؛ وإلا نأخذها من رابط الفحص (?company=) أو من الإعداد.
+        if (!$companyId) {
+            $companyId = (int) (request()->query('company') ?: config('app.page_check_company'));
+        }
+
         $covered = [];
         $skipped = [];
 
@@ -67,7 +75,20 @@ class PageCheckService
             }
 
             if (str_contains($uri, '{')) {
-                $skipped[] = ['uri' => '/'.$uri, 'reason' => 'يحتاج معرّفًا أو قيمة في العنوان'];
+                try {
+                    [$resolved, $why] = $companyId
+                        ? $this->resolvePage($uri, $companyId)
+                        : [null, 'يحتاج معرّفًا أو قيمة في العنوان'];
+                } catch (\Throwable $e) {
+                    [$resolved, $why] = [null, 'تعذّر تجهيز معرّف: '.$e->getMessage()];
+                }
+
+                if ($resolved === null) {
+                    $skipped[] = ['uri' => '/'.$uri, 'reason' => $why];
+                    continue;
+                }
+
+                $covered[] = ['uri' => '/'.$resolved, 'name' => $name, 'auth' => true];
                 continue;
             }
 
@@ -82,6 +103,58 @@ class PageCheckService
         usort($covered, fn ($a, $b) => strcmp($a['uri'], $b['uri']));
 
         return [$covered, $skipped];
+    }
+
+
+    /**
+     * صفحة تحتاج معرّفًا: نستخدم سجلًا حقيقيًا من شركة الفحص نفسها، أو نقول
+     * ما البيانات الناقصة بدل تخطيها بصمت. لا يُستخدم أي سجل من شركة أخرى.
+     *
+     * @return array{0: ?string, 1: string}
+     */
+    private function resolvePage(string $uri, int $companyId): array
+    {
+        $employee = DB::table('employees')->where('company_id', $companyId)->orderBy('id')->value('id');
+        $viaEmployee = function (string $table) use ($companyId) {
+            return DB::table($table.' as t')
+                ->join('employees as e', 'e.id', '=', 't.employee_id')
+                ->where('e.company_id', $companyId)->orderBy('t.id')->value('t.id');
+        };
+        $own = fn (string $table) => DB::table($table)->where('company_id', $companyId)->orderBy('id')->value('id');
+
+        $need = fn (string $what) => [null, 'يحتاج '.$what.' في شركة الاختبار'];
+
+        return match (true) {
+            $uri === 'employees/{employee}' => $employee ? ['employees/'.$employee, ''] : $need('موظفًا'),
+            str_starts_with($uri, 'employees/{employee}/') => $employee ? [str_replace('{employee}', (string) $employee, $uri), ''] : $need('موظفًا'),
+            $uri === 'employees/import-rows/{row}' => ($id = $own('employee_import_rows')) ? ['employees/import-rows/'.$id, ''] : $need('بطاقة استيراد'),
+            $uri === 'attendance/archive/{archive}' || $uri === 'attendance/archive/{archive}/export' => ($id = $own('attendance_period_archives'))
+                ? [str_replace('{archive}', (string) $id, $uri), ''] : $need('فترة حضور مؤرشفة'),
+            $uri === 'attendance/import-batches/{batch}' => ($id = Schema::hasColumn('attendance_import_batches', 'company_id') ? $own('attendance_import_batches') : null)
+                ? ['attendance/import-batches/'.$id, ''] : $need('دفعة استيراد'),
+            $uri === 'attendance/exceptions/{day}' => ($id = $own('attendance_import_days')) ? ['attendance/exceptions/'.$id, ''] : $need('يوم بصمة للمراجعة'),
+            str_starts_with($uri, 'attendance/import-result/') => [null, 'يحتاج توكن استيراد حيًّا (ينتهي بعد ٣٠ دقيقة)'],
+            $uri === 'employee-salaries/{payrollRecord}/payslip-pdf' || $uri === 'payslips/{payrollRecord}/pdf' => ($id = DB::table('payroll_records as r')
+                ->join('payroll_runs as run', 'run.id', '=', 'r.payroll_run_id')->where('run.company_id', $companyId)->orderBy('r.id')->value('r.id'))
+                ? [str_replace('{payrollRecord}', (string) $id, $uri), ''] : $need('مسير رواتب وسجل راتب'),
+            $uri === 'salaries/{salary}/details' => ($id = $viaEmployee('salaries')) ? ['salaries/'.$id.'/details', ''] : $need('هيكل راتب'),
+            $uri === 'settlements/{settlement}' => ($id = $own('settlements')) ? ['settlements/'.$id, ''] : $need('تسوية خدمة'),
+            $uri === 'documents/{document}/preview' => ($id = $viaEmployee('documents')) ? ['documents/'.$id.'/preview', ''] : $need('مستندًا مرفوعًا'),
+            $uri === 'leaves/{leave}/document' => ($id = $viaEmployee('leaves')) ? ['leaves/'.$id.'/document', ''] : $need('إجازة لها مرفق'),
+            $uri === 'requests/{hrRequest}/edit-data' => ($id = $viaEmployee('hr_requests')) ? ['requests/'.$id.'/edit-data', ''] : $need('طلب HR'),
+            $uri === 'insurance/{insuranceRecord}/form' => ($id = $viaEmployee('insurance_records')) ? ['insurance/'.$id.'/form', ''] : $need('سجل تأمين'),
+            $uri === 'recruitment/candidates/{candidate}/cv' => ($id = $own('recruitment_candidates')) ? ['recruitment/candidates/'.$id.'/cv', ''] : $need('مرشّحًا له سيرة ذاتية'),
+            $uri === 'jobs/summary-history/{snapshot}' || $uri === 'jobs/summary-history/{snapshot}/export' => ($id = $own('monthly_summary_snapshots'))
+                ? [str_replace('{snapshot}', (string) $id, $uri), ''] : $need('لقطة ملخص محفوظة'),
+            $uri === 'fingerprint/devices/{fingerprintDevice}' || $uri === 'fingerprint/devices/{fingerprintDevice}/edit' => ($id = Schema::hasColumn('fingerprint_devices', 'company_id') ? $own('fingerprint_devices') : null)
+                ? [str_replace('{fingerprintDevice}', (string) $id, $uri), ''] : $need('جهاز بصمة مسجّلًا'),
+            $uri === 'dashboard/details/{type}' => ['dashboard/details/employees', ''],
+            $uri === 'master/{type}' => ['master/departments', ''],
+            $uri === 'reports/{type}' => ['reports/summary', ''],
+            $uri === 'reports/{type}/export' => ['reports/summary/export', ''],
+            str_starts_with($uri, 'solutions/') || str_starts_with($uri, 'articles/') => [null, 'صفحة تسويقية تحتاج slug منشورًا'],
+            default => [null, 'لا يوجد معرّف معروف لهذا المسار'],
+        };
     }
 
     /** مدير الشركة الذي يُفحص بها الموقع. */
