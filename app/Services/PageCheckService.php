@@ -126,6 +126,9 @@ class PageCheckService
 
         return match (true) {
             $uri === 'employees/{employee}' => $employee ? ['employees/'.$employee, ''] : $need('موظفًا'),
+            $uri === 'employees/{employee}/photo' => ($id = DB::table('employees')->where('company_id', $companyId)
+                ->whereNotNull('profile_photo_path')->where('profile_photo_path', '!=', '')->orderBy('id')->value('id'))
+                ? ['employees/'.$id.'/photo', ''] : $need('موظفًا له صورة شخصية'),
             str_starts_with($uri, 'employees/{employee}/') => $employee ? [str_replace('{employee}', (string) $employee, $uri), ''] : $need('موظفًا'),
             $uri === 'employees/import-rows/{row}' => ($id = $own('employee_import_rows')) ? ['employees/import-rows/'.$id, ''] : $need('بطاقة استيراد'),
             $uri === 'attendance/archive/{archive}' || $uri === 'attendance/archive/{archive}/export' => ($id = $own('attendance_period_archives'))
@@ -134,9 +137,9 @@ class PageCheckService
                 ? ['attendance/import-batches/'.$id, ''] : $need('دفعة استيراد'),
             $uri === 'attendance/exceptions/{day}' => ($id = $own('attendance_import_days')) ? ['attendance/exceptions/'.$id, ''] : $need('يوم بصمة للمراجعة'),
             str_starts_with($uri, 'attendance/import-result/') => [null, 'يحتاج توكن استيراد حيًّا (ينتهي بعد ٣٠ دقيقة)'],
-            $uri === 'employee-salaries/{payrollRecord}/payslip-pdf' || $uri === 'payslips/{payrollRecord}/pdf' => ($id = DB::table('payroll_records as r')
-                ->join('payroll_runs as run', 'run.id', '=', 'r.payroll_run_id')->where('run.company_id', $companyId)->orderBy('r.id')->value('r.id'))
-                ? [str_replace('{payrollRecord}', (string) $id, $uri), ''] : $need('مسير رواتب وسجل راتب'),
+            $uri === 'employee-salaries/{payrollRecord}/payslip-pdf' || $uri === 'payslips/{payrollRecord}/pdf' => ($id = DB::table('payroll_records')
+                ->where('company_id', $companyId)->orderBy('id')->value('id'))
+                ? [str_replace('{payrollRecord}', (string) $id, $uri), ''] : $need('سجل راتب مربوط بالشركة (مسير مُعتمد)'),
             $uri === 'salaries/{salary}/details' => ($id = $viaEmployee('salaries')) ? ['salaries/'.$id.'/details', ''] : $need('هيكل راتب'),
             $uri === 'settlements/{settlement}' => ($id = $own('settlements')) ? ['settlements/'.$id, ''] : $need('تسوية خدمة'),
             $uri === 'documents/{document}/preview' => ($id = $viaEmployee('documents')) ? ['documents/'.$id.'/preview', ''] : $need('مستندًا مرفوعًا'),
