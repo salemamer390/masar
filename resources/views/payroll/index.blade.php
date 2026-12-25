@@ -297,7 +297,8 @@ document.querySelectorAll('form[action*="/payroll/"]').forEach((form) => {
   payrollUiStyle.textContent += '.payroll-collapse-toggle{cursor:pointer;user-select:none;background:#f8fafc;padding-inline:8px;border-radius:8px}.payroll-collapse-toggle::after{content:"⌃";color:#1769e0;font-weight:800;margin-inline-start:auto}.payroll-collapse-toggle[aria-expanded="false"]::after{content:"⌄"}';
   payrollUiStyle.textContent += '.payroll-salary-section{border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px;background:#fff}.payroll-salary-section h6{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:#173d72;font-weight:800}.payroll-salary-section h6 i{color:#1769e0}.payroll-salary-section .payroll-detail-item{background:#fff}';
   document.head.append(payrollUiStyle);
-  const detailValue = (label, value) => `<div class="payroll-detail-item"><span>${label}</span><b>${value}</b></div>`;
+  const escapePayrollDetailHtml = (value) => String(value ?? '—').replace(/[&<>"']/g, (character) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[character]));
+  const detailValue = (label, value) => `<div class="payroll-detail-item"><span>${label}</span><b>${escapePayrollDetailHtml(value)}</b></div>`;
   const openPayrollDetails = (record) => {
     if (!record || !detailBody) return;
     detailPanel.querySelector('[data-payroll-detail-subtitle]').textContent = `${record.name || '—'} · ${window.masarT("كود")} ${record.code || '—'}`;

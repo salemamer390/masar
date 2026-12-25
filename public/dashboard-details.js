@@ -1,4 +1,5 @@
 const masarDashboardI18n = (key, fallback) => (window.dashboardI18n && window.dashboardI18n[key]) || fallback;
+const escapeDashboardHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'}[character]));
 document.addEventListener('DOMContentLoaded', () => {
   const modalEl = document.getElementById('dashboardDetailModal');
   const body = document.getElementById('dashboardDetailBody');
@@ -65,7 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const alternate = path.includes('/index.php/') ? null : `${window.location.origin}${path.replace('/dashboard/', '/index.php/dashboard/')}`;
         if (!fallbackTried && error?.status === 404 && alternate && alternate !== url) return load(alternate, true);
         console.error('Dashboard details request failed', {url, error});
-        body.innerHTML = `<div class="alert alert-danger mb-0">${masarDashboardI18n('failed', 'تعذر تحميل التفاصيل.')}<small class="d-block mt-2 text-muted">${error?.message || masarDashboardI18n('checkConn', 'تحقق من اتصال قاعدة البيانات ومسار التطبيق.')}</small><small class="d-block mt-1 text-muted text-break">${masarDashboardI18n('linkLabel', 'الرابط:')} ${url}</small><small class="d-block mt-1 text-muted text-break">${masarDashboardI18n('pageLabel', 'الصفحة الحالية:')} ${window.location.pathname}</small></div>`;
+        body.innerHTML = `<div class="alert alert-danger mb-0">${masarDashboardI18n('failed', 'تعذر تحميل التفاصيل.')}<small class="d-block mt-2 text-muted">${escapeDashboardHtml(error?.message || masarDashboardI18n('checkConn', 'تحقق من اتصال قاعدة البيانات ومسار التطبيق.'))}</small><small class="d-block mt-1 text-muted text-break">${masarDashboardI18n('linkLabel', 'الرابط:')} ${escapeDashboardHtml(url)}</small><small class="d-block mt-1 text-muted text-break">${masarDashboardI18n('pageLabel', 'الصفحة الحالية:')} ${escapeDashboardHtml(window.location.pathname)}</small></div>`;
       });
   };
   document.querySelectorAll('[data-dashboard-detail]').forEach(element => element.addEventListener('click', event => {
@@ -108,6 +109,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const base = window.location.pathname.replace(/\/dashboard(?:\/.*)?$/, '').replace(/\/$/, '');
     fetch(`${base}/dashboard/employee-search?search=` + encodeURIComponent(term), {headers: {'X-Requested-With': 'XMLHttpRequest'}})
         .then(response => response.json())
-      .then(items => { employeeResults.innerHTML = items.length ? items.map(item => `<a class="list-group-item list-group-item-action" href="${item.url}">${item.name} <small class="text-muted">(${item.code})</small></a>`).join('') : '<div class="text-muted small p-2">' + masarDashboardI18n('noResults', 'لا توجد نتائج.') + '</div>'; });
+      .then(items => {
+        employeeResults.replaceChildren();
+        if (!items.length) {
+          const noResults = document.createElement('div');
+          noResults.className = 'text-muted small p-2';
+          noResults.textContent = masarDashboardI18n('noResults', 'لا توجد نتائج.');
+          employeeResults.append(noResults);
+          return;
+        }
+        items.forEach(item => {
+          const link = document.createElement('a');
+          link.className = 'list-group-item list-group-item-action';
+          link.href = item.url;
+          link.append(document.createTextNode(`${item.name} `));
+          const code = document.createElement('small');
+          code.className = 'text-muted';
+          code.textContent = `(${item.code})`;
+          link.append(code);
+          employeeResults.append(link);
+        });
+      });
   });
 });

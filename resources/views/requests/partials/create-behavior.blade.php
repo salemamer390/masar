@@ -91,7 +91,11 @@
     const lookup = document.createElement('input'); lookup.className = 'form-control'; lookup.name = 'employee_lookup'; lookup.setAttribute('list','requestEmployeesList'); lookup.placeholder = window.masarT('ابحث باسم الموظف أو كوده'); lookup.required = true;
     const hidden = document.createElement('input'); hidden.type = 'hidden'; hidden.name = 'employee_id'; hidden.required = true;
     const list = document.createElement('datalist'); list.id = 'requestEmployeesList';
-    list.innerHTML = employees.map((employee) => `<option value="${employee.name} — #${employee.code}"></option>`).join('');
+    employees.forEach((employee) => {
+      const employeeOption = document.createElement('option');
+      employeeOption.value = `${employee.name} — #${employee.code}`;
+      list.append(employeeOption);
+    });
     employeeSelect.removeAttribute('name'); employeeSelect.removeAttribute('required'); employeeSelect.hidden = true;
     wrapper.append(lookup, hidden, list);
     const syncEmployee = () => {
