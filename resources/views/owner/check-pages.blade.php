@@ -97,11 +97,11 @@
   <article class="owner-card">
    <h2 style="font-size:1rem">{{ __('صفحات غير مشمولة') }} ({{ count($skipped) }})</h2>
    <ul class="small mb-0">
-    @foreach(array_slice($skipped, 0, 20) as $item)
+    @foreach(array_slice($skipped, 0, 60) as $item)
      <li><code dir="ltr">{{ $item['uri'] }}</code> — {{ $item['reason'] }}</li>
     @endforeach
    </ul>
-   @if(count($skipped) > 20)<p class="small text-muted mb-0">{{ __('و') }} {{ count($skipped) - 20 }} {{ __('أخرى.') }}</p>@endif
+   @if(count($skipped) > 60)<p class="small text-muted mb-0">{{ __('و') }} {{ count($skipped) - 60 }} {{ __('أخرى.') }}</p>@endif
   </article>
  @endif
 </div>
