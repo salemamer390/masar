@@ -21,7 +21,7 @@
   new MutationObserver(() => document.querySelectorAll('[id^="editUser"]').forEach(addPermissionControls)).observe(document.body, {childList:true});
   const userCompanies = @json($companyOptions);
   const companySelect = document.querySelector('#userModal select[name="role_id"]');
-  if (companySelect && userCompanies.length) { const wrapper = document.createElement('div'); wrapper.className='mb-3'; wrapper.innerHTML=window.masarStaticHtml('<label class="form-label">الشركة</label><select name="company_id" class="form-select" required></select>'); companySelect.parentElement.insertBefore(wrapper, companySelect.parentElement.firstChild); const select=wrapper.querySelector('select'); select.innerHTML=userCompanies.map(company=>`<option value="${company.id}">${company.name}</option>`).join(''); }
+  if (companySelect && userCompanies.length) { const wrapper = document.createElement('div'); wrapper.className='mb-3'; wrapper.innerHTML=window.masarStaticHtml('<label class="form-label">الشركة</label><select name="company_id" class="form-select" required></select>'); companySelect.parentElement.insertBefore(wrapper, companySelect.parentElement.firstChild); const select=wrapper.querySelector('select'); userCompanies.forEach(company=>{const companyOption=document.createElement('option');companyOption.value=company.id;companyOption.textContent=company.name;select.append(companyOption);}); }
   const userBaseUrl = @json(url('/users'));
   const userTableBody = document.querySelector('.table-panel table tbody');
   const userRoles = @json($roleOptions);
