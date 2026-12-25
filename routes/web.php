@@ -791,6 +791,9 @@ Route::middleware(['no_auth_cache', 'owner'])->prefix('owner')->name('owner.')->
 
     // Guided-tour management: draft edits, preview and publish (see the
     // OwnerTourController docblock for the draft/publish rules).
+    // فحص صفحات الشركة من لوحة المالك: الاستضافة بلا طرفية، فيعمل بدفعات.
+    Route::get('/check-pages', [\App\Http\Controllers\OwnerPageCheckController::class, 'index'])->name('check-pages');
+
     Route::get('/tour', [\App\Http\Controllers\OwnerTourController::class, 'index'])->name('tour.index');
     Route::post('/tour/draft', [\App\Http\Controllers\OwnerTourController::class, 'startDraft'])->name('tour.draft.start');
     Route::delete('/tour/draft', [\App\Http\Controllers\OwnerTourController::class, 'discardDraft'])->name('tour.draft.discard');
