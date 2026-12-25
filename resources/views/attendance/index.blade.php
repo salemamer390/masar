@@ -249,15 +249,24 @@ $recordModels = $attendances->getCollection()->pluck('model')->filter()->values(
     const renderSuggestions = () => {
       const query = employeeSearch.value.trim().toLocaleLowerCase();
       const matches = employees.filter((employee) => !query || `${employee.name} ${employee.code}`.toLocaleLowerCase().includes(query)).slice(0, 8);
-      suggestions.innerHTML = matches.map((employee) => `<button type="button" class="attendance-employee-suggestion" data-employee-id="${employee.id}"><span>${employee.name}</span><small>#${employee.code}</small></button>`).join('');
-      suggestions.hidden = matches.length === 0;
-      suggestions.querySelectorAll('[data-employee-id]').forEach((option) => option.addEventListener('click', () => {
-        const employee = byId.get(String(option.dataset.employeeId));
-        if (!employee) return;
-        employeeSelect.value = employee.id;
-        employeeSearch.value = `${employee.name} — #${employee.code}`;
-        suggestions.hidden = true;
+      suggestions.replaceChildren(...matches.map((employee) => {
+        const suggestion = document.createElement('button');
+        suggestion.type = 'button';
+        suggestion.className = 'attendance-employee-suggestion';
+        suggestion.dataset.employeeId = employee.id;
+        const suggestionName = document.createElement('span');
+        suggestionName.textContent = employee.name;
+        const suggestionCode = document.createElement('small');
+        suggestionCode.textContent = `#${employee.code}`;
+        suggestion.append(suggestionName, suggestionCode);
+        suggestion.addEventListener('click', () => {
+          employeeSelect.value = employee.id;
+          employeeSearch.value = `${employee.name} — #${employee.code}`;
+          suggestions.hidden = true;
+        });
+        return suggestion;
       }));
+      suggestions.hidden = matches.length === 0;
     };
     employeeSearch.addEventListener('input', renderSuggestions);
     employeeSearch.addEventListener('focus', renderSuggestions);
