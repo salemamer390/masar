@@ -485,6 +485,8 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
             ->middleware('permission:payroll.settings')->name('settings.rules');
         Route::put('/settings/operational', [PayrollSettingsController::class, 'updateOperational'])
             ->middleware('permission:payroll.settings')->name('settings.operational.update');
+        Route::put('/settings/work-location', [PayrollSettingsController::class, 'updateWorkLocation'])
+            ->middleware('permission:payroll.settings')->name('settings.work-location.update');
         Route::put('/settings/attendance-penalties', [PayrollSettingsController::class, 'updateAttendancePenalties'])
             ->middleware('permission:payroll.settings')->name('settings.attendance-penalties.update');
         Route::put('/settings/leaves', [PayrollSettingsController::class, 'updateLeavePolicy'])
