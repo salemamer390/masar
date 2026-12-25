@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Auth;
 class PageCheckService
 {
     /** مسارات خارج نطاق الشركة: لوحة المالك، تطبيق الموبايل، وملفات النظام. */
-    private const SKIP_PREFIXES = ['owner', 'mobile', 'api', '_ignition', 'storage', 'up', 'build', 'vendor'];
+    private const SKIP_PREFIXES = ['owner', 'mobile', 'api', 'iclock', '_ignition', 'storage', 'up', 'build', 'vendor'];
 
     /** علامات خطأ داخل الصفحة نفسها: صفحة 200 قد تكون صفحة خطأ. */
     private const BODY_MARKERS = [
@@ -71,7 +71,12 @@ class PageCheckService
                 continue;
             }
 
-            $covered[] = ['uri' => '/'.$uri, 'name' => $name];
+            $covered[] = [
+                'uri' => '/'.$uri,
+                'name' => $name,
+                // صفحة محمية؟ التحويل منها إلى تسجيل الدخول يعني أن الجلسة لم تُعتمد.
+                'auth' => (bool) preg_grep('/^auth(:|$)/', $route->gatherMiddleware()),
+            ];
         }
 
         usort($covered, fn ($a, $b) => strcmp($a['uri'], $b['uri']));
@@ -184,9 +189,14 @@ class PageCheckService
         }
 
         if ($location) {
-            return str_contains($location, '/login')
-                ? ['fail', 'تحويل إلى تسجيل الدخول: الجلسة لم تُعتمد']
-                : ['pass', 'تحويل إلى '.$location];
+            if (!str_contains($location, '/login')) {
+                return ['pass', 'تحويل إلى '.$location];
+            }
+
+            // صفحة عامة تحوّل إلى الدخول بنفسها: هذا سلوكها لا فشل.
+            return !empty($page['auth'])
+                ? ['fail', 'صفحة محمية حوّلت إلى تسجيل الدخول: الجلسة لم تُعتمد']
+                : ['pass', 'تحويل مقصود إلى '.$location];
         }
 
         $marker = $this->bodyMarker($body);
