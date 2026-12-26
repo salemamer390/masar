@@ -85,6 +85,16 @@ class Attendance extends Model
         return sprintf('%02d:%02d', $h, $m);
     }
 
+    public function getFormattedEarlyAttribute(): string
+    {
+        if (!$this->early_leave_minutes) {
+            return '00:00';
+        }
+        $h = floor($this->early_leave_minutes / 60);
+        $m = $this->early_leave_minutes % 60;
+        return sprintf('%02d:%02d', $h, $m);
+    }
+
     public function getStatusBadgeClassAttribute(): string
     {
         return match ($this->status) {
