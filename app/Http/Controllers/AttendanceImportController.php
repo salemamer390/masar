@@ -244,9 +244,26 @@ class AttendanceImportController extends Controller
                 'original_data' => ['unit' => $unit, 'map' => $map, 'options' => $options, 'sheets' => array_values(array_map(fn ($sheet) => $sheets[$sheet['index']], $unit['sheets'])), 'errors' => $parseErrors, 'warnings' => array_values(array_unique($this->normalizationWarnings))],
             ]);
             $deferred = 0; $imported = 0; $skippedRows = 0; $errors = $parseErrors; $affectedEmployeeIds = [];
+            // تحذيرات لا تمنع الاستيراد: وحدات أخرى في نفس الملف، صفوف مكررة، وموظف غير نشط.
+            $importWarnings = [];
+            $otherUnits = [];
+            foreach ($units as $candidate) {
+                if ($candidate['key'] === $unit['key']) continue;
+                $names = array_map(fn ($sheet) => (string) ($sheet['name'] ?? ''), $candidate['sheets']);
+                $otherUnits[] = implode('، ', array_filter($names)) ?: __('وحدة أخرى');
+            }
+            if ($otherUnits) {
+                $importWarnings[] = __('الملف فيه :count وحدة، واستُوردت واحدة فقط. لاستيراد الباقي أعد رفع نفس الملف واختر: :list.', [
+                    'count' => count($units), 'list' => implode(' · ', $otherUnits),
+                ]);
+            }
+            $seenKeys = [];
+            $inactiveSeen = [];
+            $duplicateRefs = [];
+            $importedKeys = [];
             foreach ($rows as $row) {
                 try {
-                    DB::transaction(function () use ($row, $batch, &$imported, &$affectedEmployeeIds) {
+                    DB::transaction(function () use ($row, $batch, &$seenKeys, &$duplicateRefs, &$affectedEmployeeIds) {
                         $periodGuard = app(PayrollPeriodGuard::class);
                         $periodGuard->ensureOpen($row['date']);
                         app(AttendancePeriodArchiveService::class)->ensureDateOpen($row['date']);
@@ -255,6 +272,11 @@ class AttendanceImportController extends Controller
                             $row['check_out'] ? ['slot' => 'out', 'time' => $row['check_out'], 'ref' => $row['ref']] : null,
                         ]));
                         $issue = $row['issue'] ?? (($row['check_in'] || $row['check_out']) && (!$row['check_in'] || !$row['check_out']) ? 'missing' : null);
+                        $rowKey = (int) $row['employee']->id . '|' . (string) $row['date'];
+                        if (isset($seenKeys[$rowKey])) {
+                            $duplicateRefs[] = (string) ($row['ref'] ?? $rowKey);
+                        }
+                        $seenKeys[$rowKey] = true;
                         $lineage = \App\Models\AttendanceImportDay::create([
                             'batch_id' => $batch->id, 'employee_id' => $row['employee']->id, 'work_date' => $row['date'],
                             'original_punches' => $punches, 'current_punches' => $punches,
@@ -269,11 +291,27 @@ class AttendanceImportController extends Controller
                         $lineage->update(['attendance_id' => $attendance->id]);
                         $affectedEmployeeIds[] = (int) $row['employee']->id;
                     });
-                    if (($row['issue'] ?? null) !== 'extra' && empty($row['incomplete'])) $imported++; else $deferred++;
+                    $rowKey = (int) $row['employee']->id . '|' . (string) $row['date'];
+                    if (($row['issue'] ?? null) !== 'extra' && empty($row['incomplete'])) {
+                        if (!isset($importedKeys[$rowKey])) { $importedKeys[$rowKey] = true; $imported++; }
+                    } else {
+                        if (!isset($importedKeys[$rowKey])) { $importedKeys[$rowKey] = true; $deferred++; }
+                    }
+                    $statusName = (string) ($row['employee']->status?->name ?? '');
+                    if ($statusName !== '' && in_array($statusName, \App\Models\Employee::INACTIVE_STATUS_NAMES, true) && !isset($inactiveSeen[$row['employee']->id])) {
+                        $inactiveSeen[$row['employee']->id] = true;
+                        $importWarnings[] = __('الموظف «:name» حالته :status — سُجّل حضوره بالرغم من ذلك. راجع السجل.', ['name' => $row['employee']->full_name, 'status' => $statusName]);
+                    }
                 } catch (\Throwable $exception) {
                     $skippedRows++;
                     $errors[] = "{$row['ref']}: {$exception->getMessage()}";
                 }
+            }
+
+            if (!empty($duplicateRefs)) {
+                $importWarnings[] = __('صفوف مكررة لنفس الموظف واليوم (:count): :refs — احتُسب آخر صف فقط.', [
+                    'count' => count($duplicateRefs), 'refs' => implode(' · ', array_slice(array_unique($duplicateRefs), 0, 10)),
+                ]);
             }
 
             $refreshWarnings = 0;
@@ -303,7 +341,7 @@ class AttendanceImportController extends Controller
                 'fileName' => $fileName, 'message' => $message, 'imported' => $imported,
                 'deferred' => $deferred, 'failed' => $skippedRows, 'error_count' => count($errors),
                 'errors' => array_slice($errors, 0, 25),
-                'warnings' => array_values(array_unique($this->normalizationWarnings)),
+                'warnings' => array_values(array_unique(array_merge($this->normalizationWarnings, $importWarnings))),
                 'export' => $this->errorExportRows($errors, $unit, $sheets),
                 'batch_id' => $batch->id,
             ]));
