@@ -300,7 +300,7 @@ class AttendanceImportController extends Controller
                     $statusName = (string) ($row['employee']->status?->name ?? '');
                     if ($statusName !== '' && in_array($statusName, \App\Models\Employee::INACTIVE_STATUS_NAMES, true) && !isset($inactiveSeen[$row['employee']->id])) {
                         $inactiveSeen[$row['employee']->id] = true;
-                        $importWarnings[] = __('الموظف «:name» حالته :status — سُجّل حضوره بالرغم من ذلك. راجع السجل.', ['name' => $row['employee']->full_name, 'status' => $statusName]);
+                        $importWarnings[] = __('الموظف «:name» حالته :status — سُجّل حضوره بالرغم من ذلك. راجع السجل.', ['name' => $row['employee']->full_name, 'status' => arabic_label($statusName)]);
                     }
                 } catch (\Throwable $exception) {
                     $skippedRows++;

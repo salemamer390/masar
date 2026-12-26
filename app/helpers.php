@@ -65,6 +65,7 @@ if (! function_exists('arabic_label')) {
 
         return [
             'Active' => 'نشط', 'Inactive' => 'غير نشط', 'Pending' => 'قيد الانتظار',
+            'Suspended' => 'موقوف',
             'Manager Approved' => 'بانتظار اعتماد الموارد البشرية', 'Approved' => 'معتمد',
             'Rejected' => 'مرفوض', 'Draft' => 'مسودة', 'Locked' => 'مقفل',
             'Paid' => 'تم الصرف', 'Required' => 'مطلوب', 'Completed' => 'مكتمل',
