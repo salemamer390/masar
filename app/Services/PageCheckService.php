@@ -193,6 +193,13 @@ class PageCheckService
 
             try {
                 $request = Request::create($page['uri'], 'GET', [], [], [], $this->serverVars());
+                // الجلسة تُزرع بمستخدم الشركة: بعض الصفحات (كشف الراتب مثلًا) تقارن
+                // شركة السجل بشركة المستخدم من الجلسة، فبدونها ترد 404 داخل الفحص
+                // بينما تفتح عادي في المتصفح.
+                $request->setLaravelSession(app('session.store'));
+                $request->session()->put(Auth::guard('web')->getName(), $user->getAuthIdentifier());
+                $request->session()->save();
+                Auth::shouldUse('web');
                 Auth::guard('web')->setUser($user);
                 $response = $kernel->handle($request);
                 $status = $response->getStatusCode();
@@ -208,6 +215,13 @@ class PageCheckService
             [$exceptionClass, $exceptionMessage] = $this->parseLog($logLine);
 
             [$verdict, $reason] = $this->judge($page, $status, $location, $body, $thrown, $exceptionClass, $exceptionMessage);
+
+            // 404 على مسار مسجّل: نذكر الحساب الذي فُحص به، لأن الفرق بين الفحص
+            // والطلب الحقيقي يكون غالبًا في حساب الدخول نفسه.
+            if ($status === 404) {
+                $reason .= ' — فُحص بمستخدم #'.(Auth::guard('web')->id() ?? '؟')
+                    .' شركة '.(Auth::guard('web')->user()?->company_id ?? '؟');
+            }
 
             $results[] = [
                 'uri' => $page['uri'],
