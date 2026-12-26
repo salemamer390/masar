@@ -137,9 +137,11 @@ class PageCheckService
                 ? ['attendance/import-batches/'.$id, ''] : $need('دفعة استيراد'),
             $uri === 'attendance/exceptions/{day}' => ($id = $own('attendance_import_days')) ? ['attendance/exceptions/'.$id, ''] : $need('يوم بصمة للمراجعة'),
             str_starts_with($uri, 'attendance/import-result/') => [null, 'يحتاج توكن استيراد حيًّا (ينتهي بعد ٣٠ دقيقة)'],
-            $uri === 'employee-salaries/{payrollRecord}/payslip-pdf' || $uri === 'payslips/{payrollRecord}/pdf' => ($id = DB::table('payroll_records')
-                ->where('company_id', $companyId)->orderBy('id')->value('id'))
-                ? [str_replace('{payrollRecord}', (string) $id, $uri), ''] : $need('سجل راتب مربوط بالشركة (مسير مُعتمد)'),
+            // كشف الراتب يأخذ معرّف سجل الراتب لا معرّف الموظف، وأحدث سجل هو الذي تفتحه الصفحة فعلًا.
+            $uri === 'employee-salaries/{payrollRecord}/payslip-pdf' || $uri === 'payslips/{payrollRecord}/pdf' => ($id = DB::table('payroll_records as r')
+                ->join('employees as e', 'e.id', '=', 'r.employee_id')
+                ->where('r.company_id', $companyId)->orderByDesc('r.id')->value('r.id'))
+                ? [str_replace('{payrollRecord}', (string) $id, $uri), ''] : $need('سجل راتب مربوط بالشركة'),
             $uri === 'salaries/{salary}/details' => ($id = $viaEmployee('salaries')) ? ['salaries/'.$id.'/details', ''] : $need('هيكل راتب'),
             $uri === 'settlements/{settlement}' => ($id = $own('settlements')) ? ['settlements/'.$id, ''] : $need('تسوية خدمة'),
             $uri === 'documents/{document}/preview' => ($id = $viaEmployee('documents')) ? ['documents/'.$id.'/preview', ''] : $need('مستندًا مرفوعًا'),
