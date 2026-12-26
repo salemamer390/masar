@@ -67,6 +67,13 @@ class PageCheckService
                 continue;
             }
 
+            // حساب الموظف شيء وحساب مدير الشركة شيء آخر: بوابة الموظف ترفض المدير
+            // عن قصد، ففحصها بحساب المدير لا يقول شيئًا عن سلامتها.
+            if ($uri === 'me' || str_starts_with($uri, 'me/')) {
+                $skipped[] = ['uri' => '/'.$uri, 'reason' => 'صفحة حساب الموظف — تُفتح بحساب موظف لا بحساب مدير الشركة'];
+                continue;
+            }
+
             foreach (self::SKIP_PREFIXES as $prefix) {
                 if ($uri === $prefix || str_starts_with($uri, $prefix.'/')) {
                     $skipped[] = ['uri' => '/'.$uri, 'reason' => 'خارج نطاق الشركة ('.$prefix.')'];
