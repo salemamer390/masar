@@ -177,12 +177,10 @@ button.emp-badge{cursor:pointer}
         </div>
     </div>
 
-    @php
-        $shiftMode = $employee->shift_cycle_id ? 'cycle' : 'fixed';
-        $selectedShift = $employee->shift_id ? $companyShifts->firstWhere('id', (int) $employee->shift_id) : null;
-        $selectedCycle = $employee->shift_cycle_id ? $companyCycles->firstWhere('id', (int) $employee->shift_cycle_id) : null;
-        $todayGraceLimit = \Carbon\Carbon::parse(today()->toDateString().' '.$todayShift['start'])->addMinutes((int) $todayShift['grace']);
-    @endphp
+    @php($shiftMode = $employee->shift_cycle_id ? 'cycle' : 'fixed')
+    @php($selectedShift = $employee->shift_id ? $companyShifts->firstWhere('id', (int) $employee->shift_id) : null)
+    @php($selectedCycle = $employee->shift_cycle_id ? $companyCycles->firstWhere('id', (int) $employee->shift_cycle_id) : null)
+    @php($todayGraceLimit = \Carbon\Carbon::parse(today()->toDateString().' '.$todayShift['start'])->addMinutes((int) $todayShift['grace']))
     <section class="panel profile-panel mt-3" id="employee-shift-panel">
         <div class="panel-head shift-panel-head">
             <div>
