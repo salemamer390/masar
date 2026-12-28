@@ -54,6 +54,9 @@ class Employee extends Model
         'termination_type',
         'shift_start',
         'shift_end',
+        'shift_id',
+        'shift_cycle_id',
+        'shift_cycle_start_date',
         'manual_annual_balance',
         'leave_entitlement_category',
         'manager_employee_id',
@@ -66,6 +69,7 @@ class Employee extends Model
         'expected_delivery_date' => 'date',
         'pregnancy_reduction_start' => 'date',
         'hire_date' => 'date',
+        'shift_cycle_start_date' => 'date',
         'contract_start_date' => 'date',
         'contract_end_date' => 'date',
         'termination_date' => 'date',
@@ -112,6 +116,18 @@ class Employee extends Model
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);
+    }
+
+    /** The fixed shift assigned in the «الدوام» panel (null = legacy override or company default). */
+    public function shift(): BelongsTo
+    {
+        return $this->belongsTo(Shift::class);
+    }
+
+    /** The shift cycle assigned in the «الدوام» panel. */
+    public function shiftCycle(): BelongsTo
+    {
+        return $this->belongsTo(ShiftCycle::class);
     }
 
     public function company(): BelongsTo { return $this->belongsTo(Company::class); }

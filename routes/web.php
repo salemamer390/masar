@@ -250,6 +250,10 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
         Route::post('/{employee}/maternity-leave', [EmployeeController::class, 'maternityLeave'])
             ->middleware('permission:employees.edit')
             ->name('maternity-leave');
+        // The «الدوام» panel: a fixed shift or a shift cycle for this employee.
+        Route::put('/{employee}/shift', [EmployeeController::class, 'updateShift'])
+            ->middleware('permission:employees.edit')
+            ->name('shift.update');
         Route::get('/{employee}/photo', [EmployeeController::class, 'showPhoto'])
             ->middleware('permission:employees.view')
             ->name('photo.show');
@@ -350,6 +354,28 @@ Route::middleware(['auth', 'subscription', 'no_auth_cache', \App\Http\Middleware
         Route::delete('/{attendance}', [AttendanceController::class, 'destroy'])
             ->middleware('permission:attendance.delete')
             ->name('destroy');
+    });
+
+    // Shifts and shift cycles («الشفتات» / «دورات الشفتات»)
+    Route::prefix('shifts')->name('shifts.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\ShiftController::class, 'index'])
+            ->middleware('permission:attendance.view')->name('index');
+        Route::post('/', [\App\Http\Controllers\ShiftController::class, 'store'])
+            ->middleware('permission:attendance.edit')->name('store');
+        Route::put('/{shift}', [\App\Http\Controllers\ShiftController::class, 'update'])
+            ->middleware('permission:attendance.edit')->name('update');
+        Route::delete('/{shift}', [\App\Http\Controllers\ShiftController::class, 'destroy'])
+            ->middleware('permission:attendance.edit')->name('destroy');
+    });
+    Route::prefix('shift-cycles')->name('shift-cycles.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\ShiftCycleController::class, 'index'])
+            ->middleware('permission:attendance.view')->name('index');
+        Route::post('/', [\App\Http\Controllers\ShiftCycleController::class, 'store'])
+            ->middleware('permission:attendance.edit')->name('store');
+        Route::put('/{cycle}', [\App\Http\Controllers\ShiftCycleController::class, 'update'])
+            ->middleware('permission:attendance.edit')->name('update');
+        Route::delete('/{cycle}', [\App\Http\Controllers\ShiftCycleController::class, 'destroy'])
+            ->middleware('permission:attendance.edit')->name('destroy');
     });
 
     // Fingerprint devices and synchronization logs

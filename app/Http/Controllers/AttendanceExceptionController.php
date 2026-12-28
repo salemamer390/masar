@@ -70,7 +70,7 @@ class AttendanceExceptionController extends Controller
                 abort_unless($request->user()->hasPermission($existing ? 'attendance.edit':'attendance.create'),403);
                 $in = Carbon::parse($punches[$data['check_in_index']])->format('H:i');
                 $out = Carbon::parse($punches[$data['check_out_index']])->format('H:i');
-                $metrics = app(AttendanceMetricsService::class)->metrics($day->employee,$in,$out,'Present');
+                $metrics = app(AttendanceMetricsService::class)->metrics($day->employee,$in,$out,'Present',$day->work_date);
                 $attendance = Attendance::updateOrCreate(['employee_id'=>$day->employee_id,'attendance_date'=>$day->work_date->toDateString()],['check_in'=>$in,'check_out'=>$out,...$metrics,'source'=>'import','approval_status'=>'Approved']);
                 $day->attendance_id = $attendance->id;
             } elseif ($existing) {

@@ -62,9 +62,18 @@ class EmployeePortalController extends Controller
         $current = $records->first(fn ($record) => $record->payroll_month?->format('Y-m') === $currentMonth);
         $previous = $records->reject(fn ($record) => $record === $current)->values();
 
+        // «شفتك اليوم»: the shift the punch and lateness are judged against.
+        $shiftSchedule = app(\App\Services\ShiftScheduleService::class);
+        $shiftToday = $shiftSchedule->for($employee, today());
+        $shiftTomorrow = $shiftSchedule->for($employee, today()->addDay());
+        $shiftGraceLimit = \Carbon\Carbon::parse(today()->toDateString().' '.$shiftToday['start'])->addMinutes((int) $shiftToday['grace']);
+
         return view('me.index', [
             'employee' => $employee,
             'today' => $today,
+            'shiftToday' => $shiftToday,
+            'shiftTomorrow' => $shiftTomorrow,
+            'shiftGraceLimit' => $shiftGraceLimit,
             'period' => $period,
             'counters' => $counters,
             'current' => $current,
@@ -125,7 +134,7 @@ class EmployeePortalController extends Controller
             $attendance->fill([
                 'check_in' => $checkIn,
                 'check_out' => $checkOut,
-                ...app(AttendanceMetricsService::class)->metrics($employee, $checkIn, $checkOut),
+                ...app(AttendanceMetricsService::class)->metrics($employee, $checkIn, $checkOut, null, today()),
                 'source' => AttendanceSource::SelfPunch->value,
                 'approval_status' => 'Approved',
                 'approved_by' => null,

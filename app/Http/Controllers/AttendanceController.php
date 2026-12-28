@@ -55,7 +55,7 @@ class AttendanceController extends Controller
         $defaultShiftStart = $this->hrSettings->start();
         $defaultShiftEnd = $this->hrSettings->end();
         $overtimeGaps = \App\Services\OvertimeGapService::summarize(app(\App\Services\OvertimeGapService::class)->collect(
-            Employee::select(['id', 'employee_code', 'full_name', 'shift_start', 'shift_end']),
+            Employee::select(['id', 'employee_code', 'full_name', 'shift_start', 'shift_end', 'shift_id', 'shift_cycle_id', 'shift_cycle_start_date']),
             now()
         ));
         $overtimeGapDays = $overtimeGaps['days'];
@@ -261,7 +261,7 @@ class AttendanceController extends Controller
         $employee = Employee::findOrFail($validated['employee_id']);
         $checkIn = $validated['check_in'] ?? null;
         $checkOut = $validated['check_out'] ?? null;
-        $metrics = $this->attendanceMetrics->metrics($employee, $checkIn, $checkOut);
+        $metrics = $this->attendanceMetrics->metrics($employee, $checkIn, $checkOut, null, $validated['attendance_date']);
         $attendance = Attendance::updateOrCreate(
             ['employee_id' => $validated['employee_id'], 'attendance_date' => $validated['attendance_date']],
             ['check_in' => $checkIn, 'check_out' => $checkOut, ...$metrics, 'source' => $validated['source'] ?? 'manual', 'approval_status' => 'Approved', 'approved_by' => null, 'approved_at' => null]
@@ -308,7 +308,7 @@ class AttendanceController extends Controller
         $now = now()->format('H:i');
         $checkIn = $direction === 'in' ? $now : $attendance->check_in;
         $checkOut = $direction === 'out' ? $now : $attendance->check_out;
-        $metrics = $this->attendanceMetrics->metrics($employee, $checkIn, $checkOut);
+        $metrics = $this->attendanceMetrics->metrics($employee, $checkIn, $checkOut, null, $date);
         $attendance->fill([
             'check_in' => $checkIn, 'check_out' => $checkOut,
             ...$metrics,
@@ -341,7 +341,7 @@ class AttendanceController extends Controller
         }
 
         $employee = Employee::findOrFail($validated['employee_id']);
-        $metrics = $this->attendanceMetrics->metrics($employee, $validated['check_in'], $validated['check_out']);
+        $metrics = $this->attendanceMetrics->metrics($employee, $validated['check_in'], $validated['check_out'], null, $validated['attendance_date']);
         $old = $attendance->toArray();
         $attendance->update([
             'employee_id' => $employee->id, 'attendance_date' => $validated['attendance_date'],
@@ -380,8 +380,9 @@ class AttendanceController extends Controller
     private function decorateOvertime(Attendance $attendance): void
     {
         $employee = $attendance->employee;
-        $start = $employee?->shift_start ?: $this->hrSettings->start();
-        $end = $employee?->shift_end ?: $this->hrSettings->end();
+        $schedule = app(\App\Services\ShiftScheduleService::class);
+        $start = $employee ? $schedule->for($employee, $attendance->attendance_date)['start'] : $this->hrSettings->start();
+        $end = $employee ? $schedule->for($employee, $attendance->attendance_date)['end'] : $this->hrSettings->end();
         $checkIn = $attendance->check_in;
         $checkOut = $attendance->check_out;
         $dayMinutes = 0.0;

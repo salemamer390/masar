@@ -97,7 +97,7 @@ class WorkbookAttendanceImporter
                         $deferred++;
                         continue;
                     }
-                    $metrics = app(\App\Services\AttendanceMetricsService::class)->metrics($employee, $in, $out, $status);
+                    $metrics = app(\App\Services\AttendanceMetricsService::class)->metrics($employee, $in, $out, $status, $date);
                     Attendance::updateOrCreate(
                         ['employee_id' => $employee->id, 'attendance_date' => $date],
                         ['check_in' => $in, 'check_out' => $out, ...$metrics, 'source' => 'import', 'approval_status' => 'Approved']

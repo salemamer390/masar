@@ -78,6 +78,31 @@
     </div>
 </section>
 
+<section class="me-card me-shift-card">
+    <header class="me-card-head">
+        <div>
+            <h2>{{ __('شفتك اليوم') }}</h2>
+            <span>{{ today()->translatedFormat('l j F Y') }}</span>
+        </div>
+        <span class="me-shift-badge">{{ $shiftToday['name'] }}</span>
+    </header>
+    <div class="me-times">
+        <div class="me-time">
+            <small>{{ __('من') }}</small>
+            <strong dir="ltr">{{ $shiftToday['start'] }}</strong>
+        </div>
+        <div class="me-time">
+            <small>{{ __('إلى') }}</small>
+            <strong dir="ltr">{{ $shiftToday['end'] }}</strong>
+        </div>
+    </div>
+    <p class="me-shift-grace"><i class="bi bi-stopwatch"></i> {{ __('فترة السماح') }} <b>{{ format_number($shiftToday['grace']) }} {{ __('دقيقة') }}</b> {{ __('لحد') }} <bdi dir="ltr">{{ $shiftGraceLimit->format('H:i') }}</bdi></p>
+    <div class="me-shift-next">
+        <i class="bi bi-calendar2-week"></i>
+        <span>{{ __('بكرة') }}: <b>{{ $shiftTomorrow['name'] }}</b> {{ __('من') }} <bdi dir="ltr">{{ $shiftTomorrow['start'] }}</bdi> {{ __('لـ') }} <bdi dir="ltr">{{ $shiftTomorrow['end'] }}</bdi></span>
+    </div>
+</section>
+
 <section class="emp-header">
     <div class="emp-cover"></div>
     <div class="emp-main">

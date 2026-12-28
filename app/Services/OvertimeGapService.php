@@ -82,15 +82,13 @@ class OvertimeGapService
     {
         if (!$attendance->check_in || !$attendance->check_out) return 0;
         $settings = app(HrOperationalSettingsService::class);
-        $start = Carbon::parse($employee->shift_start ?: $settings->start());
-        $end = Carbon::parse($employee->shift_end ?: $settings->end());
+        $shiftSchedule = app(ShiftScheduleService::class);
+        $startMinutes = $shiftSchedule->startMinutes($employee, $attendance->attendance_date);
+        $endMinutes = $shiftSchedule->endMinutes($employee, $attendance->attendance_date);
         $checkIn = Carbon::parse($attendance->check_in);
         $checkOut = Carbon::parse($attendance->check_out);
-        $startMinutes = $start->hour * 60 + $start->minute;
-        $endMinutes = $end->hour * 60 + $end->minute;
         $inMinutes = $checkIn->hour * 60 + $checkIn->minute;
         $outMinutes = $checkOut->hour * 60 + $checkOut->minute;
-        if ($endMinutes <= $startMinutes) $endMinutes += 1440;
         if ($outMinutes <= $inMinutes) $outMinutes += 1440;
         $segments = [];
         if ($inMinutes < $startMinutes) $segments[] = [$inMinutes, min($startMinutes, $outMinutes)];
@@ -118,11 +116,14 @@ class OvertimeGapService
         $date = Carbon::parse($attendance->attendance_date)->toDateString();
 
         $settings = app(HrOperationalSettingsService::class);
+        $shiftSchedule = app(ShiftScheduleService::class);
+        $shiftStart = $shiftSchedule->startMinutes($employee, $attendance->attendance_date);
+        $shiftEnd = $shiftSchedule->endMinutes($employee, $attendance->attendance_date);
         $segments = OvertimeWindowMatcher::outsideShiftSegments(
             OvertimeWindowMatcher::timeToMinutes((string) $attendance->check_in) ?? 0,
             OvertimeWindowMatcher::timeToMinutes((string) $attendance->check_out) ?? 0,
-            OvertimeWindowMatcher::timeToMinutes((string) ($employee->shift_start ?: $settings->start())) ?? 0,
-            OvertimeWindowMatcher::timeToMinutes((string) ($employee->shift_end ?: $settings->end())) ?? 0,
+            $shiftStart,
+            $shiftEnd,
         );
 
         $authorized = 0;
@@ -149,8 +150,8 @@ class OvertimeGapService
                 if (empty($payload['anchor_to_shift'])) continue;
                 $authorized += OvertimeWindowMatcher::anchoredMinutes(
                     $segments,
-                    OvertimeWindowMatcher::timeToMinutes((string) ($employee->shift_start ?: $settings->start())) ?? 0,
-                    OvertimeWindowMatcher::timeToMinutes((string) ($employee->shift_end ?: $settings->end())) ?? 0,
+                    $shiftStart,
+                    $shiftEnd,
                     $requested,
                     $period,
                 );

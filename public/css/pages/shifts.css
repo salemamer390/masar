@@ -1,0 +1,154 @@
+/* Shifts, shift cycles and the employee «الدوام» panel.
+   Loaded per page via @push('styles') after app.css; dark-mode.css loads last. */
+
+/* ---------- Stat cards ---------- */
+.shifts-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 18px; }
+.shifts-stat-grid .stat-card { border-radius: 16px; min-height: 96px; }
+.shifts-stat-grid .stat-card b { font-size: 22px; }
+.shifts-stat-grid .shift-default-name { font-size: 19px; }
+
+/* ---------- Filters ---------- */
+.shifts-filter { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.shifts-filter .search-table { flex: 1 1 260px; border-radius: 10px; background: #fff; }
+.shifts-filter .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; border-radius: 10px; font-size: 12.5px; }
+.shifts-filter .btn-light { border: 1px solid var(--border); background: #fff; color: #33415c; }
+
+/* ---------- Tables ---------- */
+.shifts-table .shift-name,
+.cycles-table .shift-name { font-size: 13.5px; color: #0f1f3d; }
+.shift-default-badge { display: inline-block; margin-inline-start: 6px; padding: 2px 9px; border-radius: 99px; background: #fff4dd; color: #b9780b; font-size: 11px; font-weight: 800; }
+.shifts-table .shift-clock { font-weight: 700; letter-spacing: .3px; color: #33415c; }
+.shift-row-actions { display: flex; gap: 6px; align-items: center; }
+.shift-row-actions form { display: inline-flex; }
+.shift-row-btn { width: 32px; height: 32px; border-radius: 9px; border: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; transition: background .15s, color .15s; }
+.shift-row-edit { background: #eaf1fe; color: #2563eb; }
+.shift-row-edit:hover { background: #2563eb; color: #fff; }
+.shift-row-delete { background: #fdecec; color: #dc2626; }
+.shift-row-delete:hover { background: #dc2626; color: #fff; }
+
+.shift-note { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 14px; background: #f7f9fc; color: #56647a; font-size: 12px; line-height: 1.8; }
+
+/* ---------- Cycle chips ---------- */
+.cycle-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cycle-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 9px; background: #eef4ff; color: #1a4fb8; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.cycle-chip b { font-weight: 800; color: #0f3c96; }
+.cycle-chip-arrow { color: #93a3bd; font-size: 11px; }
+
+/* ---------- Modals ---------- */
+.shift-modal { border-radius: 16px; }
+.shift-modal .modal-header { border-bottom: 1px solid #eef1f6; padding: 16px 20px; }
+.shift-modal .modal-header h5 { font-size: 15px; font-weight: 800; color: #0f1f3d; }
+.shift-modal .modal-body { padding: 18px 20px; }
+.shift-modal .modal-footer { border-top: 0; padding: 4px 20px 18px; gap: 8px; }
+.shift-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+.shift-field .form-label { font-size: 12.5px; font-weight: 700; color: #33415c; margin-bottom: 6px; }
+.shift-field .form-control,
+.shift-field .form-select { height: 44px; border-radius: 11px; border-color: #d9e2ef; font-size: 13px; }
+.shift-field .settings-unit .input-group-text { border-radius: 0 11px 11px 0; }
+.shift-hint { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 11px 14px; border: 1px solid #e6ecf5; border-radius: 12px; background: #f7faff; color: #56647a; font-size: 12px; line-height: 1.8; }
+.shift-hint i { color: #2563eb; margin-top: 3px; }
+.shift-hint-default i { color: #b9780b; }
+.shift-hint-inline { display: block; margin-top: 6px; font-size: 11.5px; color: #7a88a3; }
+
+/* ---------- Cycle entry rows ---------- */
+.cycle-entries-head { display: flex; justify-content: flex-end; margin: 16px 0 8px; font-size: 12.5px; font-weight: 800; color: #33415c; }
+.cycle-entries { display: flex; flex-direction: column; gap: 8px; }
+.cycle-entry { display: grid; grid-template-columns: 26px minmax(0, 1fr) 120px auto; gap: 8px; align-items: center; padding: 8px; border: 1px solid #eef1f6; border-radius: 12px; background: #fbfcfe; }
+.cycle-entry-index { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: #eef4ff; color: #1a4fb8; font-size: 11.5px; font-weight: 800; }
+.cycle-entry .form-select { height: 40px; border-radius: 10px; font-size: 12.5px; border-color: #d9e2ef; }
+.cycle-entry-days .form-control { height: 40px; border-radius: 10px 0 0 10px; font-size: 12.5px; }
+.cycle-entry-days .input-group-text { font-size: 11px; color: #7a88a3; border-radius: 0 10px 10px 0; }
+.cycle-entry-actions { display: flex; gap: 4px; }
+.cycle-entry-btn { width: 30px; height: 30px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; color: #56647a; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; }
+.cycle-entry-btn:disabled { opacity: .35; cursor: default; }
+.cycle-entry-remove { background: #fdecec; border-color: #fbd5d5; color: #dc2626; }
+.cycle-add { width: 100%; margin-top: 10px; padding: 11px; border: 1px dashed #b9cdf2; border-radius: 12px; background: #f7faff; color: #1a4fb8; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+.cycle-add:hover { background: #eef4ff; }
+
+/* ---------- Employee «الدوام» panel ---------- */
+.shift-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.shift-mode-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 4px; }
+.shift-mode-card { display: block; cursor: pointer; }
+.shift-mode-card input { position: absolute; opacity: 0; pointer-events: none; }
+.shift-mode-card-body { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; transition: border-color .15s, background .15s, box-shadow .15s; }
+.shift-mode-card-body i.mode-icon { font-size: 18px; color: #7a88a3; margin-top: 2px; }
+.shift-mode-card b { display: block; font-size: 13px; color: #0f1f3d; }
+.shift-mode-card small { display: block; font-size: 11.5px; color: #7a88a3; line-height: 1.7; margin-top: 2px; }
+.shift-mode-card input:checked + .shift-mode-card-body { border-color: #2563eb; background: #f5f9ff; box-shadow: 0 0 0 3px rgba(37, 99, 235, .1); }
+.shift-mode-card input:checked + .shift-mode-card-body i.mode-icon { color: #2563eb; }
+.shift-mode-card input:focus-visible + .shift-mode-card-body { outline: 2px solid #2563eb; outline-offset: 2px; }
+.shift-panel-field { margin-top: 14px; }
+.shift-panel-field .form-label { font-size: 12.5px; font-weight: 700; color: #33415c; }
+.shift-panel-field .form-select,
+.shift-panel-field .form-control { height: 44px; border-radius: 11px; border-color: #d9e2ef; font-size: 13px; }
+.shift-panel-hint { display: block; margin-top: 6px; font-size: 11.5px; color: #7a88a3; }
+.shift-preview { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding: 14px 16px; border: 1px solid #e6ecf5; border-radius: 14px; background: #f7faff; }
+.shift-preview-main { display: flex; align-items: center; gap: 10px; }
+.shift-preview-main i { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: #e8f1ff; color: #1769e0; font-size: 16px; }
+.shift-preview-main b { display: block; font-size: 13.5px; color: #0f1f3d; }
+.shift-preview-main small { display: block; font-size: 11.5px; color: #7a88a3; }
+.shift-preview-window { padding: 5px 12px; border-radius: 9px; background: #e8f1ff; color: #1769e0; font-weight: 800; font-size: 12px; letter-spacing: .3px; }
+.shift-preview-note { margin-top: 12px; font-size: 12px; color: #56647a; line-height: 1.9; }
+.cycle-timeline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.cycle-segment { padding: 12px 14px; border: 1px solid #e6ecf5; border-radius: 14px; background: #fff; }
+.cycle-segment.is-current { border-color: #2563eb; background: #f5f9ff; box-shadow: 0 0 0 3px rgba(37, 99, 235, .08); }
+.cycle-segment small { display: block; font-size: 11px; color: #7a88a3; }
+.cycle-segment b { display: block; font-size: 13px; color: #0f1f3d; margin-top: 2px; }
+.cycle-segment span { display: block; font-size: 11px; color: #56647a; margin-top: 4px; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 991px) {
+  .shifts-stat-grid { grid-template-columns: 1fr; }
+  .shift-form-grid { grid-template-columns: 1fr; }
+  .shift-mode-cards { grid-template-columns: 1fr; }
+  .cycle-timeline { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .cycle-entry { grid-template-columns: 24px minmax(0, 1fr); grid-template-areas: "index shift" ". days" ". actions"; }
+  .cycle-entry-index { grid-area: index; }
+  .cycle-entry .form-select { grid-area: shift; }
+  .cycle-entry-days { grid-area: days; }
+  .cycle-entry-actions { grid-area: actions; justify-content: flex-end; }
+  .shifts-filter .btn { flex: 1 1 auto; justify-content: center; }
+}
+
+/* ---------- Dark mode ---------- */
+body.preview-dark .shifts-filter .search-table,
+body.preview-dark .shifts-filter .btn-light { background: var(--dm-surface); border-color: var(--dm-border); color: var(--dm-text-2); }
+body.preview-dark .shifts-table .shift-name,
+body.preview-dark .cycles-table .shift-name,
+body.preview-dark .shift-field .form-label,
+body.preview-dark .cycle-entries-head,
+body.preview-dark .shift-panel-field .form-label { color: var(--dm-text); }
+body.preview-dark .shifts-table .shift-clock { color: var(--dm-text-2); }
+body.preview-dark .shift-default-badge { background: var(--dm-orange-soft); color: #f5b855; }
+body.preview-dark .shift-row-edit { background: var(--dm-primary-soft); color: #6ea8ff; }
+body.preview-dark .shift-row-delete { background: var(--dm-red-soft); color: #f08a8a; }
+body.preview-dark .shift-note { background: var(--dm-surface); border-color: var(--dm-border); color: var(--dm-muted); }
+body.preview-dark .cycle-chip { background: var(--dm-primary-soft); color: #9cc3ff; }
+body.preview-dark .cycle-chip b { color: #d6e6ff; }
+body.preview-dark .shift-modal .modal-header h5 { color: var(--dm-text); }
+body.preview-dark .shift-modal .modal-header { border-bottom-color: var(--dm-border); }
+body.preview-dark .shift-field .form-control,
+body.preview-dark .shift-field .form-select,
+body.preview-dark .cycle-entry .form-select,
+body.preview-dark .cycle-entry-days .form-control,
+body.preview-dark .shift-panel-field .form-control,
+body.preview-dark .shift-panel-field .form-select { background: var(--dm-surface-2); border-color: var(--dm-border); color: var(--dm-text); }
+body.preview-dark .shift-hint { background: var(--dm-surface); border-color: var(--dm-border); color: var(--dm-muted); }
+body.preview-dark .cycle-entry { background: var(--dm-surface-2); border-color: var(--dm-border); }
+body.preview-dark .cycle-entry-index { background: var(--dm-primary-soft); color: #9cc3ff; }
+body.preview-dark .cycle-entry-btn { background: var(--dm-surface-3); border-color: var(--dm-border); color: var(--dm-text-2); }
+body.preview-dark .cycle-entry-remove { background: var(--dm-red-soft); border-color: var(--dm-border); color: #f08a8a; }
+body.preview-dark .cycle-add { background: var(--dm-surface-2); border-color: #35507a; color: #9cc3ff; }
+body.preview-dark .shift-mode-card-body { background: var(--dm-surface); border-color: var(--dm-border); }
+body.preview-dark .shift-mode-card b { color: var(--dm-text); }
+body.preview-dark .shift-mode-card small { color: var(--dm-muted); }
+body.preview-dark .shift-mode-card input:checked + .shift-mode-card-body { background: var(--dm-surface-2); border-color: var(--dm-primary); }
+body.preview-dark .shift-preview { background: var(--dm-surface); border-color: var(--dm-border); }
+body.preview-dark .shift-preview-main b { color: var(--dm-text); }
+body.preview-dark .shift-preview-window { background: var(--dm-primary-soft); color: #9cc3ff; }
+body.preview-dark .shift-preview-note { color: var(--dm-muted); }
+body.preview-dark .cycle-segment { background: var(--dm-surface); border-color: var(--dm-border); }
+body.preview-dark .cycle-segment b { color: var(--dm-text); }
+body.preview-dark .cycle-segment span { color: var(--dm-muted); }

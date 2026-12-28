@@ -177,6 +177,135 @@ button.emp-badge{cursor:pointer}
         </div>
     </div>
 
+    @php
+        $shiftMode = $employee->shift_cycle_id ? 'cycle' : 'fixed';
+        $selectedShift = $employee->shift_id ? $companyShifts->firstWhere('id', (int) $employee->shift_id) : null;
+        $selectedCycle = $employee->shift_cycle_id ? $companyCycles->firstWhere('id', (int) $employee->shift_cycle_id) : null;
+        $todayGraceLimit = \Carbon\Carbon::parse(today()->toDateString().' '.$todayShift['start'])->addMinutes((int) $todayShift['grace']);
+    @endphp
+    <section class="panel profile-panel mt-3" id="employee-shift-panel">
+        <div class="panel-head shift-panel-head">
+            <div>
+                <h3>{{ __('الدوام') }}</h3>
+                <span>{{ __('الشفت أو دورة الشفتات اللي الحضور والتأخير والانصراف المبكر بيتحسبوا عليها.') }}</span>
+            </div>
+            @if(auth()->user()?->hasPermission('employees.edit'))
+                <button type="submit" form="employeeShiftForm" class="btn btn-primary"><i class="bi bi-save"></i> {{ __('حفظ التغيير') }}</button>
+            @endif
+        </div>
+        <form id="employeeShiftForm" method="POST" action="{{ route('employees.shift.update', $employee) }}">
+            @csrf
+            @method('PUT')
+            <div class="shift-mode-cards">
+                <label class="shift-mode-card">
+                    <input type="radio" name="shift_mode" value="fixed" @checked($shiftMode === 'fixed') @disabled(!auth()->user()?->hasPermission('employees.edit'))>
+                    <span class="shift-mode-card-body">
+                        <i class="bi bi-clock mode-icon"></i>
+                        <span>
+                            <b>{{ __('شفت ثابت') }}</b>
+                            <small>{{ __('الموظف بيمشي على شفت واحد كل يوم.') }}</small>
+                        </span>
+                    </span>
+                </label>
+                <label class="shift-mode-card">
+                    <input type="radio" name="shift_mode" value="cycle" @checked($shiftMode === 'cycle') @disabled(!auth()->user()?->hasPermission('employees.edit'))>
+                    <span class="shift-mode-card-body">
+                        <i class="bi bi-arrow-repeat mode-icon"></i>
+                        <span>
+                            <b>{{ __('دورة شفتات') }}</b>
+                            <small>{{ __('الشفت بيتغير حسب دورة متكررة بتتكرر لوحدها.') }}</small>
+                        </span>
+                    </span>
+                </label>
+            </div>
+
+            <div class="shift-panel-field" data-shift-mode-block="fixed" @if($shiftMode !== 'fixed') hidden @endif>
+                <label class="form-label">{{ __('الشفت') }}</label>
+                <select name="shift_id" class="form-select" @disabled(!auth()->user()?->hasPermission('employees.edit'))>
+                    @foreach($companyShifts as $shift)
+                        <option value="{{ $shift->id }}" @selected((int) $employee->shift_id === (int) $shift->id)>{{ $shift->name }} — {{ __('من') }} {{ $shift->startLabel() }} {{ __('إلى') }} {{ $shift->endLabel() }}</option>
+                    @endforeach
+                </select>
+                <small class="shift-panel-hint">{{ __('الشفتات بتتضاف وتتعدل من صفحة «الشفتات».') }}</small>
+                @if($selectedShift)
+                    <div class="shift-preview">
+                        <div class="shift-preview-main">
+                            <i class="bi bi-clock"></i>
+                            <span>
+                                <b>{{ $selectedShift->name }}</b>
+                                <small>{{ __('فترة السماح') }} {{ format_number($selectedShift->grace_minutes ?? $todayShift['grace']) }} {{ __('دقيقة') }}</small>
+                            </span>
+                        </div>
+                        <span class="shift-preview-window" dir="ltr">{{ $selectedShift->startLabel() }} → {{ $selectedShift->endLabel() }}</span>
+                    </div>
+                @endif
+            </div>
+
+            <div class="shift-panel-field" data-shift-mode-block="cycle" @if($shiftMode !== 'cycle') hidden @endif>
+                <div class="row g-3">
+                    <div class="col-md-7">
+                        <label class="form-label">{{ __('الدورة') }}</label>
+                        <select name="shift_cycle_id" class="form-select" @disabled(!auth()->user()?->hasPermission('employees.edit'))>
+                            @forelse($companyCycles as $cycle)
+                                <option value="{{ $cycle->id }}" @selected((int) $employee->shift_cycle_id === (int) $cycle->id)>{{ $cycle->name }} — {{ format_number($cycle->durationDays()) }} {{ __('يوم') }}</option>
+                            @empty
+                                <option value="">{{ __('لا توجد دورات بعد') }}</option>
+                            @endforelse
+                        </select>
+                        <small class="shift-panel-hint">{{ __('الدورات بتتضاف وتتعدل من صفحة «دورات الشفتات».') }}</small>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label">{{ __('تاريخ بداية الدورة') }}</label>
+                        <input type="date" name="shift_cycle_start_date" class="form-control"
+                               value="{{ $employee->shift_cycle_start_date?->format('Y-m-d') ?? $selectedCycle?->start_date?->format('Y-m-d') }}"
+                               @disabled(!auth()->user()?->hasPermission('employees.edit'))>
+                    </div>
+                </div>
+
+                @if($shiftMode === 'cycle' && $cycleSegments)
+                    <div class="cycle-timeline">
+                        @foreach($cycleSegments as $segment)
+                            <div class="cycle-segment {{ $loop->first ? 'is-current' : '' }}">
+                                <small>{{ $loop->first ? __('الشفت الحالي') : ($loop->index === 1 ? __('الشفت الجاي') : __('بعده')) }}</small>
+                                <b>{{ $segment['shift']?->name ?? '—' }}</b>
+                                <span dir="ltr">{{ $segment['from']->format('d/m') }} → {{ $segment['to']->format('d/m') }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            <p class="shift-preview-note">
+                <i class="bi bi-info-circle"></i>
+                @if($shiftMode === 'cycle' && $cycleSegments)
+                    {{ __('الدورة بتتكرر لوحدها من') }} <bdi dir="ltr">{{ ($employee->shift_cycle_start_date ?? $selectedCycle?->start_date)?->format('d/m/Y') }}</bdi> {{ __('من غير تاريخ نهاية.') }}
+                    @php($current = $cycleSegments[0])
+                    {{ __('النهارده اليوم') }} <b>{{ format_number($current['day_number']) }}</b> {{ __('في') }} <b>{{ $current['shift']?->name }}</b>@if(isset($cycleSegments[1])), {{ __('وبكرة الموظف بيبدأ') }} <b>{{ $cycleSegments[1]['shift']?->name }}</b>@endif.
+                @else
+                    {{ __('اليوم') }} {{ today()->locale(app()->getLocale())->translatedFormat('l d/m/Y') }}:
+                    {{ __('الشفت') }} <b>{{ $todayShift['name'] }}</b> {{ __('من') }} <bdi dir="ltr">{{ $todayShift['start'] }}</bdi> {{ __('لـ') }} <bdi dir="ltr">{{ $todayShift['end'] }}</bdi>@if($todayShift['grace'] > 0), {{ __('وفترة السماح لحد') }} <bdi dir="ltr">{{ $todayGraceLimit->format('H:i') }}</bdi>@endif.
+                @endif
+            </p>
+        </form>
+    </section>
+
+    @push('styles')<link rel="stylesheet" href="{{ asset('css/pages/shifts.css') }}?v={{ @filemtime(public_path('css/pages/shifts.css')) }}">@endpush
+    @push('scripts')
+    <script>
+    (() => {
+      const form = document.getElementById('employeeShiftForm');
+      if (!form) return;
+      const blocks = { fixed: form.querySelector('[data-shift-mode-block="fixed"]'), cycle: form.querySelector('[data-shift-mode-block="cycle"]') };
+      const sync = () => {
+        const mode = form.querySelector('input[name="shift_mode"]:checked')?.value || 'fixed';
+        Object.entries(blocks).forEach(([key, block]) => { if (block) block.hidden = key !== mode; });
+      };
+      form.querySelectorAll('input[name="shift_mode"]').forEach((radio) => radio.addEventListener('change', sync));
+      sync();
+    })();
+    </script>
+    @endpush
+
     @if(auth()->user()?->hasPermission('employees.edit'))
     @php($loginEmail = \App\Http\Controllers\EmployeeLoginController::loginEmailFor($employee))
     @php($loginEmailTaken = $loginEmail !== null && !$loginUser && \App\Http\Controllers\EmployeeLoginController::emailTakenByAnother($loginEmail, $employee))

@@ -22,8 +22,13 @@ use App\Models\CompanySubscription;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Models\Shift;
+use App\Models\ShiftCycle;
 use App\Services\PayrollSettingsService;
 use App\Services\PayrollCalculator;
+use App\Services\AttendanceMetricsService;
+use App\Services\PayrollRunService;
+use App\Services\ShiftScheduleService;
 use App\Services\EmployeeProfileCompletionService;
 use App\Notifications\WorkPermitDeadlineNotification;
 
@@ -158,10 +163,22 @@ class EmployeeController extends Controller
             ->whereHas('role', fn ($query) => $query->where('name', 'employee'))
             ->first();
 
+        // «الدوام» panel: the shifts and cycles HR can choose from, the shift in
+        // force today, and (for a cycle) the current and next rotations.
+        $shiftSchedule = app(ShiftScheduleService::class);
+        $companyShifts = $shiftSchedule->shifts((int) $employee->company_id);
+        $companyCycles = $shiftSchedule->cycles((int) $employee->company_id);
+        $todayShift = $shiftSchedule->for($employee, today());
+        $cycleSegments = $employee->shift_cycle_id ? $shiftSchedule->upcoming($employee, today(), 3) : [];
+
         return view('employees.profile', compact(
             'employee',
             'currentSalary',
             'activeTab',
+            'companyShifts',
+            'companyCycles',
+            'todayShift',
+            'cycleSegments',
             'leaveBalance',
             'leaveUsed',
             'leavePending',
@@ -172,6 +189,64 @@ class EmployeeController extends Controller
             'lastPenalty'
             , 'banks', 'paymentMethods', 'departments', 'jobs', 'branches', 'employmentTypes', 'statuses', 'managers', 'payrollRates', 'documentTypes', 'requiredDocumentTypes', 'profileCompletion', 'loginUser'
         ));
+    }
+
+    /**
+     * Save the «الدوام» panel: a fixed shift, or a cycle with its start date.
+     * The new schedule re-runs this employee's open attendance rows and draft
+     * payroll so the profile, the attendance page and payroll agree at once.
+     */
+    public function updateShift(Request $request, Employee $employee)
+    {
+        $data = $request->validate([
+            'shift_mode' => ['required', 'in:fixed,cycle'],
+            'shift_id' => ['nullable', 'integer'],
+            'shift_cycle_id' => ['nullable', 'integer'],
+            'shift_cycle_start_date' => ['nullable', 'date'],
+        ]);
+
+        $companyId = (int) $employee->company_id;
+
+        if ($data['shift_mode'] === 'fixed') {
+            $shift = Shift::withoutGlobalScopes()
+                ->where('company_id', $companyId)
+                ->find((int) ($data['shift_id'] ?? 0));
+            if (!$shift) {
+                throw ValidationException::withMessages(['shift_id' => __('اختر الشفت اللي الموظف بيمشي عليه.')]);
+            }
+            $employee->update([
+                'shift_id' => $shift->id,
+                'shift_cycle_id' => null,
+                'shift_cycle_start_date' => null,
+            ]);
+        } else {
+            $cycle = ShiftCycle::withoutGlobalScopes()
+                ->where('company_id', $companyId)
+                ->with('entries')
+                ->find((int) ($data['shift_cycle_id'] ?? 0));
+            if (!$cycle) {
+                throw ValidationException::withMessages(['shift_cycle_id' => __('اختر دورة الشفتات.')]);
+            }
+            if ($cycle->entries->isEmpty()) {
+                throw ValidationException::withMessages(['shift_cycle_id' => __('الدورة دي ملهاش شفتات. عدّلها من صفحة «دورات الشفتات» الأول.')]);
+            }
+            if (empty($data['shift_cycle_start_date'])) {
+                throw ValidationException::withMessages(['shift_cycle_start_date' => __('حدد تاريخ بداية الدورة للموظف.')]);
+            }
+            $employee->update([
+                'shift_id' => null,
+                'shift_cycle_id' => $cycle->id,
+                'shift_cycle_start_date' => \Carbon\Carbon::parse($data['shift_cycle_start_date'])->toDateString(),
+            ]);
+        }
+
+        app(ShiftScheduleService::class)->flush();
+        $attendance = app(AttendanceMetricsService::class)->recalculateEmployee((int) $employee->id);
+        app(PayrollRunService::class)->refreshEmployeeInOpenDrafts((int) $employee->id);
+
+        ActivityLog::record('employee_shift_update', 'Employee work schedule updated.', $employee, null, $employee->only(['shift_id', 'shift_cycle_id', 'shift_cycle_start_date']), 'employees');
+
+        return back()->with('toast', __('تم حفظ دوام الموظف واتحدثت حسابات حضوره.'));
     }
 
     /** Legacy hire_date is an input alias only, never an independent date. */

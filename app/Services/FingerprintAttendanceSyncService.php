@@ -192,10 +192,13 @@ class FingerprintAttendanceSyncService extends BaseService
     private function attributeDate(Employee $employee, \Carbon\CarbonInterface $punchedAt, RawAttendanceType $type): string
     {
         $date = $punchedAt->toDateString();
-        $start = OvertimeWindowMatcher::timeToMinutes($employee->shift_start ?: app(HrOperationalSettingsService::class)->start());
-        $end = OvertimeWindowMatcher::timeToMinutes($employee->shift_end ?: app(HrOperationalSettingsService::class)->end());
+        // The shift of the punch's own calendar day decides this: a rotating
+        // cycle can put an overnight shift on one day and a day shift on the next.
+        $shifts = app(ShiftScheduleService::class);
+        $start = $shifts->startMinutes($employee, $date);
+        $end = $shifts->endMinutes($employee, $date);
         $minute = $punchedAt->hour * 60 + $punchedAt->minute;
-        if ($end <= $start && (($type->value === 'check_out' && $minute < $start) || ($type->value === 'check_in' && $minute < $start - 360))) {
+        if ($end > 1440 && (($type->value === 'check_out' && $minute < $start) || ($type->value === 'check_in' && $minute < $start - 360))) {
             $date = $punchedAt->copy()->subDay()->toDateString();
         }
         return $date;
@@ -278,7 +281,7 @@ class FingerprintAttendanceSyncService extends BaseService
         $attendance->check_out = $out->raw_timestamp->format('H:i:s');
         $attendance->source = AttendanceSource::Fingerprint->value;
         $attendance->approval_status = 'Approved';
-        $attendance->forceFill(app(AttendanceMetricsService::class)->metrics($employee, $attendance->check_in, $attendance->check_out, $attendance->status));
+        $attendance->forceFill(app(AttendanceMetricsService::class)->metrics($employee, $attendance->check_in, $attendance->check_out, $attendance->status, $workDate));
         $attendance->save();
         app(PayrollRunService::class)->refreshEmployeeInOpenDrafts((int) $employee->id);
         return $attendance;

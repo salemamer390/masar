@@ -397,6 +397,8 @@ class PayrollSettingsController extends Controller
         }
         ActivityLog::record('hr_operational_settings_update', 'تم تحديث أوقات الدوام والراحة الأسبوعية.');
         $hrSettings->flush();
+        // The default shift IS أوقات الدوام: keep its row in step with the tab.
+        app(\App\Services\ShiftScheduleService::class)->syncDefaultShift($companyId);
         $attendanceCount = $attendanceMetrics->recalculateCompany($companyId);
         $draftCount = $payrollRuns->refreshOpenDraftsForCompany($companyId);
         return $request->wantsJson()

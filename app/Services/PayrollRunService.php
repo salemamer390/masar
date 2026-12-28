@@ -33,7 +33,14 @@ class PayrollRunService
         private readonly PayrollCalculator $calculator,
         private readonly PayrollSettingsService $settings,
         private readonly HrOperationalSettingsService $hrSettings,
+        private readonly ?ShiftScheduleService $shifts = null,
     ) {
+    }
+
+    /** Shift resolution for one employee and one day (cycle, fixed shift, override, company default). */
+    private function shiftSchedule(): ShiftScheduleService
+    {
+        return $this->shifts ?? app(ShiftScheduleService::class);
     }
 
     /* ------------------------------------------------------------------ *
@@ -1196,8 +1203,8 @@ class PayrollRunService
                 // marked them to be placed next to the shift; anything else
                 // still earns nothing, as before.
                 if ($untimed && empty($payload['anchor_to_shift'])) continue;
-                $shiftStart = $this->minutesOf((string) ($employee->shift_start ?: $this->hrSettings->start()));
-                $shiftEnd = $this->minutesOf((string) ($employee->shift_end ?: $this->hrSettings->end()));
+                $shiftStart = $this->shiftSchedule()->startMinutes($employee, $date);
+                $shiftEnd = $this->shiftSchedule()->endMinutes($employee, $date);
                 $segments ??= OvertimeWindowMatcher::outsideShiftSegments(
                     $this->minutesOf((string) $record->check_in),
                     $this->minutesOf((string) $record->check_out),
@@ -1262,9 +1269,8 @@ class PayrollRunService
         if (!$record->check_in || !$record->check_out) return [0.0, 0.0];
         $in = $this->minutesOf((string) $record->check_in);
         $out = $this->minutesOf((string) $record->check_out);
-        $shiftStart = $this->minutesOf((string) ($employee->shift_start ?: $this->hrSettings->start()));
-        $shiftEnd = $this->minutesOf((string) ($employee->shift_end ?: $this->hrSettings->end()));
-        if ($shiftEnd <= $shiftStart) $shiftEnd += 1440;
+        $shiftStart = $this->shiftSchedule()->startMinutes($employee, $record->attendance_date);
+        $shiftEnd = $this->shiftSchedule()->endMinutes($employee, $record->attendance_date);
         if ($out <= $in) $out += 1440;
 
         $segments = [];

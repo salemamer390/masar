@@ -68,7 +68,7 @@ class OvertimeGapReminderService
         $now ??= Carbon::now();
 
         return CompanyContext::run($companyId, fn () => app(OvertimeGapService::class)->collect(
-            Employee::select(['id', 'employee_code', 'full_name', 'shift_start', 'shift_end']),
+            Employee::select(['id', 'employee_code', 'full_name', 'shift_start', 'shift_end', 'shift_id', 'shift_cycle_id', 'shift_cycle_start_date']),
             $now
         ));
     }
