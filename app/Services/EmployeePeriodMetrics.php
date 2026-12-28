@@ -12,6 +12,7 @@ class EmployeePeriodMetrics
     public function __construct(
         private readonly HrOperationalSettingsService $settings,
         private readonly PregnancyNursingRightsService $rights,
+        private readonly ShiftScheduleService $shifts,
     ) {}
 
     /**
@@ -130,12 +131,10 @@ class EmployeePeriodMetrics
         return $result;
     }
 
+    /** The shift in force for that day: an assigned cycle or shift first, then the employee override, then the company default. */
     private function shift(Employee $employee, Carbon $date): array
     {
-        $a = Carbon::parse($date->toDateString().' '.($employee->shift_start ?: $this->settings->start()));
-        $b = Carbon::parse($date->toDateString().' '.($employee->shift_end ?: $this->settings->end()));
-        if ($b->lte($a)) $b->addDay();
-        return [$a, $b];
+        return $this->shifts->window($employee, $date);
     }
 
     private function clock(Carbon $date, string $time, Carbon $start, Carbon $end): Carbon
