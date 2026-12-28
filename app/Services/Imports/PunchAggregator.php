@@ -20,7 +20,7 @@ class PunchAggregator
 
     /**
      * @param array<int, array{key: string, at: Carbon, line: int|string}> $punches
-     * @param callable(string): array{0: int, 1: int} $shiftFor returns [startMinute, endMinute] for an employee key
+     * @param callable(string, Carbon): array{0: int, 1: int} $shiftFor returns [startMinute, endMinute] for an employee key on a given day (a rotating cycle can change the shift day by day)
      * @return array{days: array<int, array{key: string, date: string, check_in: string, check_out: ?string}>, errors: array<int, string>}
      */
     public function aggregate(array $punches, callable $shiftFor): array
@@ -33,12 +33,14 @@ class PunchAggregator
         $days = [];
         $errors = [];
         foreach ($byEmployee as $key => $employeePunches) {
-            [$start, $end] = $shiftFor($key);
-            if ($end <= $start) $end += 1440; // overnight shift
             usort($employeePunches, fn ($a, $b) => $a['at'] <=> $b['at']);
             $assigned = [];
             foreach ($employeePunches as $punch) {
-                $date = $this->windowDate($punch['at'], $start, $end);
+                $date = $this->windowDate($punch['at'], function (Carbon $day) use ($shiftFor, $key): array {
+                    [$start, $end] = $shiftFor($key, $day);
+                    if ($end <= $start) $end += 1440; // overnight shift
+                    return [$start, $end];
+                });
                 if ($date === null) {
                     $errors[] = (string) $punch['line'];
                     continue;
@@ -69,11 +71,12 @@ class PunchAggregator
      * Returns false when more than one window contains it: with long shifts
      * the padded windows overlap, and guessing a day would misdate the record.
      */
-    private function windowDate(Carbon $at, int $start, int $end): string|false|null
+    private function windowDate(Carbon $at, callable $windowFor): string|false|null
     {
         $matches = [];
         foreach ([0, -1, 1] as $offset) {
             $day = $at->copy()->startOfDay()->addDays($offset);
+            [$start, $end] = $windowFor($day);
             $windowStart = $day->copy()->addMinutes($start - self::WINDOW_PAD_MINUTES);
             $windowEnd = $day->copy()->addMinutes($end + self::WINDOW_PAD_MINUTES);
             if ($at->gte($windowStart) && $at->lt($windowEnd)) {
