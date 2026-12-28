@@ -128,3 +128,15 @@ body.preview-dark .emp-cover{background:linear-gradient(120deg,#0f1f3d 0%,#1b3a7
   .me-card{padding:16px}
   .me-topbar-actions .me-logout span{display:none}
 }
+
+/* ---- «شفتك اليوم»: the shift the punch and lateness are judged against ---- */
+.me-shift-card .me-shift-badge{padding:4px 12px;border-radius:99px;background:var(--me-blue-soft);color:var(--me-blue);font-size:12.5px;font-weight:800;white-space:nowrap}
+.me-shift-grace{display:flex;align-items:center;gap:6px;margin:12px 0 0;font-size:13px;color:var(--me-muted)}
+.me-shift-grace b{color:var(--me-navy)}
+.me-shift-grace i{color:var(--me-blue)}
+.me-shift-next{display:flex;align-items:center;gap:8px;margin-top:10px;padding:11px 14px;border:1px solid var(--me-line);border-radius:14px;background:var(--me-blue-soft);font-size:13px;color:var(--me-muted)}
+.me-shift-next b{color:var(--me-navy)}
+.me-shift-next i{color:var(--me-blue)}
+body.preview-dark .me-shift-card .me-shift-badge{background:var(--me-blue-soft);color:var(--me-blue)}
+body.preview-dark .me-shift-grace b,body.preview-dark .me-shift-next b{color:var(--me-navy)}
+body.preview-dark .me-shift-next{background:#0e1729;border-color:var(--me-line)}
