@@ -45,7 +45,7 @@ class JobDataController extends Controller
         // The overtime alert scans the whole filtered set, not the current
         // page, so the counts stay correct at any company size.
         $overtimeGaps = $this->collectOvertimeGaps(
-            $this->applyEmployeeFilters(Employee::select(['id', 'employee_code', 'full_name', 'shift_start', 'shift_end']), $request),
+            $this->applyEmployeeFilters(Employee::select(['id', 'employee_code', 'full_name', 'shift_start', 'shift_end', 'shift_id', 'shift_cycle_id', 'shift_cycle_start_date']), $request),
             $month
         );
         $overtimeGapDays = count($overtimeGaps);
@@ -96,7 +96,7 @@ class JobDataController extends Controller
             ? Carbon::createFromFormat('Y-m', $request->input('month'))->startOfMonth()
             : now()->startOfMonth();
         $gaps = collect($this->collectOvertimeGaps(
-            $this->applyEmployeeFilters(Employee::select(['id', 'employee_code', 'full_name', 'shift_start', 'shift_end']), $request),
+            $this->applyEmployeeFilters(Employee::select(['id', 'employee_code', 'full_name', 'shift_start', 'shift_end', 'shift_id', 'shift_cycle_id', 'shift_cycle_start_date']), $request),
             $month
         ));
         $page = \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPage();
@@ -163,7 +163,7 @@ class JobDataController extends Controller
         $existing = MonthlySummarySnapshot::withoutGlobalScopes()->where('company_id', $companyId)->whereDate('summary_month', $month)->first();
         if ($existing) return $existing;
         $employees = Employee::withoutGlobalScopes()->where('company_id', $companyId)
-            ->select(['id', 'employee_code', 'full_name', 'department_id', 'job_id', 'hire_date', 'birth_date', 'shift_start', 'shift_end', 'leave_entitlement_category', 'manual_annual_balance', 'termination_date', 'status_id'])
+            ->select(['id', 'employee_code', 'full_name', 'department_id', 'job_id', 'hire_date', 'birth_date', 'shift_start', 'shift_end', 'shift_id', 'shift_cycle_id', 'shift_cycle_start_date', 'leave_entitlement_category', 'manual_annual_balance', 'termination_date', 'status_id'])
             ->with(['department:id,name', 'job:id,title', 'currentSalary', 'status'])->orderBy('id')->get();
         $rows = $this->snapshotRows($this->buildMonthlyRows($employees, $month));
 
@@ -188,7 +188,7 @@ class JobDataController extends Controller
         $month = $request->filled('month') ? Carbon::createFromFormat('Y-m', $request->input('month'))->startOfMonth() : now()->startOfMonth();
         // Export the same filtered set the screen shows, not the whole company.
         $employees = $this->applyEmployeeFilters(
-            Employee::select(['id', 'employee_code', 'full_name', 'department_id', 'job_id', 'hire_date', 'birth_date', 'leave_entitlement_category', 'manual_annual_balance', 'termination_date', 'status_id', 'shift_start', 'shift_end'])
+            Employee::select(['id', 'employee_code', 'full_name', 'department_id', 'job_id', 'hire_date', 'birth_date', 'leave_entitlement_category', 'manual_annual_balance', 'termination_date', 'status_id', 'shift_start', 'shift_end', 'shift_id', 'shift_cycle_id', 'shift_cycle_start_date'])
                 ->with(['department:id,name', 'job:id,title', 'currentSalary', 'status']),
             $request
         )->orderBy('id')->get();

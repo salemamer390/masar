@@ -283,7 +283,7 @@ class AttendanceImportController extends Controller
                             'issue' => $issue, 'resolution' => $issue ? 'pending' : 'resolved',
                         ]);
                         if ($issue === 'extra' || !empty($row['incomplete'])) return; // saved for explicit review; never silently reduce 3+ punches
-                        $metrics = app(AttendanceMetricsService::class)->metrics($row['employee'], $row['check_in'], $row['check_out'], $row['status']);
+                        $metrics = app(AttendanceMetricsService::class)->metrics($row['employee'], $row['check_in'], $row['check_out'], $row['status'], $row['date']);
                         $attendance = Attendance::updateOrCreate(
                             ['employee_id' => $row['employee']->id, 'attendance_date' => $row['date']],
                             ['check_in' => $row['check_in'], 'check_out' => $row['check_out'], ...$metrics, 'source' => 'import', 'approval_status' => 'Approved', 'approved_by' => null, 'approved_at' => null]
@@ -743,11 +743,15 @@ class AttendanceImportController extends Controller
             $this->noteUnmatchedDevicePins($unmatched);
         }
         $aggregator = new PunchAggregator();
-        $result = $aggregator->aggregate($punches, function (string $key) use ($employees) {
+        $shiftSchedule = app(\App\Services\ShiftScheduleService::class);
+        $result = $aggregator->aggregate($punches, function (string $key, $day = null) use ($employees, $shiftSchedule) {
             $employee = $employees[(int) $key];
+            $day = $day ?: today();
+            // A cycle can change the shift from one day to the next, so the
+            // window is resolved for the day the punch may belong to.
             return [
-                $this->minutes($employee->shift_start ?: $this->settings->start()),
-                $this->minutes($employee->shift_end ?: $this->settings->end()),
+                $shiftSchedule->startMinutes($employee, $day),
+                $shiftSchedule->endMinutes($employee, $day),
             ];
         });
         foreach ($result['errors'] as $ref) {
