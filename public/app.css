@@ -3127,6 +3127,97 @@ button,
     padding: 12px 0 0;
   }
 }
+
+/* Collapsed desktop rail: pointing at it (or moving keyboard focus into it)
+   opens the sidebar over the page so the page names can be read, and leaving
+   it returns to the icon rail. The sidebar is position: fixed, so this never
+   pushes or resizes the content, and its z-index keeps it above the sticky
+   page action bars. Devices without hover keep the rail and use the topbar
+   toggle instead. */
+@media (min-width:801px) and (hover:hover) and (pointer:fine) {
+  .app-shell.sidebar-collapsed .sidebar:hover,
+  .app-shell.sidebar-collapsed .sidebar:focus-within {
+    width: 285px !important;
+    padding-inline: 15px;
+    box-shadow: 0 0 0 1px rgba(15,23,42,.05), 0 0 34px rgba(15,23,42,.18);
+    /* The open rail starts under the topbar so it can never cover the
+       topbar buttons (the toggle, notifications, the account menu): if it
+       did, the pointer stayed over the open rail while clicking the toggle,
+       the rail stayed open and the toggle looked dead. */
+    top: 88px;
+    height: calc(100% - 88px);
+    border-end-end-radius: 14px;
+  }
+  /* The strip the rail leaves above the open panel keeps the sidebar's own
+     background, so the rail still reads as one column up to the top. */
+  .app-shell.sidebar-collapsed .sidebar:hover::before,
+  .app-shell.sidebar-collapsed .sidebar:focus-within::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    inset-inline-start: 0;
+    width: 76px;
+    height: 88px;
+    background: inherit;
+  }
+  .app-shell.sidebar-collapsed .sidebar:hover .brand,
+  .app-shell.sidebar-collapsed .sidebar:focus-within .brand {
+    justify-content: flex-start;
+    padding: 4px 8px 25px;
+  }
+  .app-shell.sidebar-collapsed .sidebar:hover .odir-sidebar-logo,
+  .app-shell.sidebar-collapsed .sidebar:focus-within .odir-sidebar-logo {
+    flex-basis: 136px;
+    padding: 3px;
+  }
+  .app-shell.sidebar-collapsed .sidebar:hover .odir-sidebar-logo img,
+  .app-shell.sidebar-collapsed .sidebar:focus-within .odir-sidebar-logo img {
+    height: 50px;
+  }
+  .app-shell.sidebar-collapsed .sidebar:hover .sidebar-collapse-btn,
+  .app-shell.sidebar-collapsed .sidebar:focus-within .sidebar-collapse-btn {
+    display: grid !important;
+  }
+  .app-shell.sidebar-collapsed .sidebar:hover .nav-item span,
+  .app-shell.sidebar-collapsed .sidebar:focus-within .nav-item span {
+    display: inline !important;
+    white-space: nowrap;
+  }
+  .app-shell.sidebar-collapsed .sidebar:hover .system-status,
+  .app-shell.sidebar-collapsed .sidebar:focus-within .system-status {
+    display: block !important;
+  }
+  .app-shell.sidebar-collapsed .sidebar:hover .side-section,
+  .app-shell.sidebar-collapsed .sidebar:focus-within .side-section {
+    font-size: 12px;
+    height: auto;
+    margin: 22px 10px 7px;
+    background: transparent;
+  }
+  .app-shell.sidebar-collapsed .sidebar:hover .nav-item,
+  .app-shell.sidebar-collapsed .sidebar:focus-within .nav-item {
+    justify-content: flex-start;
+    height: auto;
+    padding: 12px 13px;
+    margin: 2px 0;
+  }
+  .app-shell.sidebar-collapsed .sidebar:hover .nav-item i,
+  .app-shell.sidebar-collapsed .sidebar:focus-within .nav-item i {
+    width: 22px;
+    margin: 0;
+    font-size: 18px;
+  }
+  .app-shell.sidebar-collapsed .sidebar:hover .sidebar-bottom,
+  .app-shell.sidebar-collapsed .sidebar:focus-within .sidebar-bottom {
+    padding: 16px 8px 0;
+  }
+}
+@media (min-width:801px) and (max-width:1100px) and (hover:hover) and (pointer:fine) {
+  .app-shell.sidebar-collapsed .sidebar:hover,
+  .app-shell.sidebar-collapsed .sidebar:focus-within {
+    width: 245px !important;
+  }
+}
 @media (max-width:800px) {
   .app-shell .sidebar-hamburger { display: inline-grid !important; }
   .app-shell .topbar-sidebar-toggle { display: inline-grid !important; }
@@ -5127,28 +5218,6 @@ body {
 .app-shell .sidebar-bottom { border-top-color: #e8edf4; }
 .app-shell .system-status { color: #64748b; background: #f6f8fb; }
 
-/* Tooltip shown only while the desktop sidebar is collapsed. It is appended
-   to the document body, so sidebar scrolling never clips it. */
-.sidebar-tooltip {
-  position: fixed;
-  z-index: 1100;
-  transform: translateY(-50%) translateX(4px);
-  opacity: 0;
-  pointer-events: none;
-  white-space: nowrap;
-  padding: 7px 11px;
-  border-radius: 8px;
-  background: #12203a;
-  color: #fff;
-  font: 600 11px/1.2 Cairo, Arial, sans-serif;
-  box-shadow: 0 7px 18px rgba(15,23,42,.18);
-  transition: opacity .16s ease, transform .16s ease;
-}
-.sidebar-tooltip.is-visible {
-  opacity: 1;
-  transform: translateY(-50%) translateX(0);
-}
-
 .employee-termination-heading {
   display: flex;
   align-items: center;
@@ -5616,6 +5685,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .app-shell .sidebar,
+  .app-shell .main {
+    transition: none !important;
+  }
   .stat-grid.compact .stat-icon,
   .attendance-stat-grid .stat-icon,
   .employee-kpi-icon,
