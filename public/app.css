@@ -3140,25 +3140,21 @@ button,
     width: 285px !important;
     padding-inline: 15px;
     box-shadow: 0 0 0 1px rgba(15,23,42,.05), 0 0 34px rgba(15,23,42,.18);
-    /* The open rail starts under the topbar so it can never cover the
-       topbar buttons (the toggle, notifications, the account menu): if it
-       did, the pointer stayed over the open rail while clicking the toggle,
-       the rail stayed open and the toggle looked dead. */
-    top: 88px;
-    height: calc(100% - 88px);
+    /* Full height, so the column's background runs to the top edge with no
+       gap. The topbar draws over the panel (see the rule below) instead of
+       the panel being shortened, so every topbar control stays visible and
+       clickable; the panel's own content starts below the topbar. */
+    top: 0;
+    height: 100%;
+    padding-top: 110px;
     border-end-end-radius: 14px;
   }
-  /* The strip the rail leaves above the open panel keeps the sidebar's own
-     background, so the rail still reads as one column up to the top. */
-  .app-shell.sidebar-collapsed .sidebar:hover::before,
-  .app-shell.sidebar-collapsed .sidebar:focus-within::before {
-    content: "";
-    position: fixed;
-    top: 0;
-    inset-inline-start: 0;
-    width: 76px;
-    height: 88px;
-    background: inherit;
+  /* Above the open rail (20) so the topbar's own background covers the top
+     of the panel and its buttons stay usable. Scoped to the hover-open state
+     only, so the pinned sidebar and the mobile drawer are unaffected. */
+  .app-shell.sidebar-collapsed:has(.sidebar:hover) .topbar,
+  .app-shell.sidebar-collapsed:has(.sidebar:focus-within) .topbar {
+    z-index: 30;
   }
   .app-shell.sidebar-collapsed .sidebar:hover .brand,
   .app-shell.sidebar-collapsed .sidebar:focus-within .brand {
